@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
-import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 import shortestpath.WorldPointUtil;
@@ -28,7 +28,6 @@ public final class SeaGraphBuilder
 	// The nudges tried, largest first: a corner in a narrow passage gets less margin
 	private static final double[] NUDGES = {MARGIN, 1.5, 0.5};
 	private static final int CORRIDOR = SeaGraph.CORRIDOR;
-	private static final BooleanSupplier NEVER = () -> false;
 
 	private SeaGraphBuilder()
 	{
@@ -220,8 +219,8 @@ public final class SeaGraphBuilder
 		HeadingSearch.Sailed sailed = straight(map, vessel.moves(), vessel.hull(), landing, nearest(from, a), b, end, near);
 		if (sailed == null)
 		{
-			sailed = HeadingSearch.along(map, moves, vessel.hull(), landing, SeaGate.NONE, from, -1,
-				List.of(new int[] {a, b}), end, docking != null ? SailingMooring.DOCKING_REACH : near, CORRIDOR, false, NEVER);
+			sailed = timed(map, moves, vessel.hull(), landing, from,
+				corridor(map, moves, from, a, b, docking != null ? SailingMooring.DOCKING_REACH : near), end);
 		}
 		if (sailed == null) return null;
 		int start = sailed.tiles[0], stop = sailed.tiles[sailed.tiles.length - 1];
@@ -235,6 +234,90 @@ public final class SeaGraphBuilder
 				WorldPointUtil.unpackWorldX(q), WorldPointUtil.unpackWorldY(q));
 		}
 		return new int[] {Math.max(0, sailed.ticks - (int) Math.round(bound)), areas};
+	}
+
+	/**
+	 * The tiles within {@link #CORRIDOR} tiles of the line from {@code a} to {@code b}, each with its open-water ticks to
+	 * within {@code reach} tiles of {@code b} as its estimate of the ticks to go, and {@code from}: where a run is sailed.
+	 */
+	private static TileInts corridor(CollisionMap map, SailingMoves moves, int[] from, int a, int b, double reach)
+	{
+		double slack = reach * moves.ticksPerTile();
+		TileInts ticks = new TileInts(map.regionExtent(), Integer.MAX_VALUE, Integer.MAX_VALUE);
+		double ax = WorldPointUtil.unpackWorldX(a), ay = WorldPointUtil.unpackWorldY(a);
+		double bx = WorldPointUtil.unpackWorldX(b), by = WorldPointUtil.unpackWorldY(b);
+		double dx = bx - ax, dy = by - ay, length = Math.hypot(dx, dy);
+		double ux = length == 0 ? 0 : dx / length, uy = length == 0 ? 0 : dy / length;
+		int steps = (int) Math.ceil(length * 2);
+		IntConsumer add = tile ->
+		{
+			if (ticks.get(tile) != Integer.MAX_VALUE) return;
+			ticks.set(tile, (int) Math.max(0, Math.floor(moves.openWaterTicks(bx - WorldPointUtil.unpackWorldX(tile),
+				by - WorldPointUtil.unpackWorldY(tile)) - slack)));
+		};
+		for (int step = 0; step <= steps; step++)
+		{
+			double cx = ax + dx * step / Math.max(1, steps), cy = ay + dy * step / Math.max(1, steps);
+			for (int across = -CORRIDOR; across <= CORRIDOR; across++)
+			{
+				for (int along = -1; along <= 1; along++) add.accept(tile(cx - uy * across + ux * along, cy + ux * across + uy * along));
+			}
+		}
+		// Where it sets out may lie off the line's ends: it is in the corridor whatever
+		int whole = (int) Math.max(0, Math.floor(moves.openWaterTicks(dx, dy) - slack));
+		for (int tile : from)
+		{
+			if (ticks.get(tile) == Integer.MAX_VALUE) ticks.set(tile, whole);
+		}
+		return ticks;
+	}
+
+	/**
+	 * The boat's tiles sailing {@code moves} from one of {@code from} to an {@code end} by the fewest ticks, turning any
+	 * way into each move, over the tiles {@code toGo} holds an estimate of the ticks to go for, each move ending where
+	 * {@code landing} lets it; null if there is no way. How a run is timed: quicker than steering, and a bound on it.
+	 */
+	private static HeadingSearch.Sailed timed(CollisionMap map, SailingMoves moves, BoatHull hull, IntPredicate landing,
+		int[] from, TileInts toGo, HeadingSearch.End end)
+	{
+		TileInts best = new TileInts(map.regionExtent(), Integer.MAX_VALUE, Integer.MAX_VALUE);
+		TileInts parent = new TileInts(map.regionExtent(), -1, -1);
+		// By estimated ticks, then furthest along
+		PriorityQueue<int[]> open = new PriorityQueue<>((p, q) -> p[0] != q[0] ? Integer.compare(p[0], q[0]) : Integer.compare(q[1], p[1]));
+		for (int tile : from)
+		{
+			if (toGo.get(tile) == Integer.MAX_VALUE) continue;
+			best.set(tile, 0);
+			open.add(new int[] {toGo.get(tile), 0, tile});
+		}
+		while (!open.isEmpty())
+		{
+			int[] top = open.poll();
+			int tile = top[2], ticks = top[1];
+			if (ticks > best.get(tile)) continue;
+			if (end.at(tile, -1))
+			{
+				List<Integer> reversed = new ArrayList<>();
+				for (int at = tile; at != -1; at = parent.get(at)) reversed.add(at);
+				int[] tiles = new int[reversed.size()];
+				for (int k = 0; k < tiles.length; k++) tiles[k] = reversed.get(tiles.length - 1 - k);
+				return new HeadingSearch.Sailed(tiles, -1, ticks);
+			}
+			int x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile);
+			for (int move = 0; move < moves.size(); move++)
+			{
+				int to = WorldPointUtil.packWorldPoint(x + moves.dx(move), y + moves.dy(move), 0);
+				int estimate = toGo.get(to);
+				if (estimate == Integer.MAX_VALUE || !landing.test(to)) continue;
+				int next = ticks + moves.ticks(move);
+				if (next >= best.get(to)) continue;
+				if (!hull.canMove(map, x, y, 0, moves.heading(move), moves.dx(move), moves.dy(move))) continue;
+				best.set(to, next);
+				parent.set(to, tile);
+				open.add(new int[] {next + estimate, next, to});
+			}
+		}
+		return null;
 	}
 
 	/**
