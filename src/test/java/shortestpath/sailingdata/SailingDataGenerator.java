@@ -14,6 +14,7 @@ import shortestpath.pathfinder.sailing.SailingMoorings;
 import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.pathfinder.sailing.SailingWaters;
 import shortestpath.pathfinder.sailing.SeaGraph;
+import shortestpath.pathfinder.sailing.SeaGraphWriter;
 import shortestpath.pathfinder.sailing.SeaGraphBuilder;
 
 /**
@@ -46,7 +47,7 @@ public final class SailingDataGenerator
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
 			SeaGraph graph = SeaGraphBuilder.build(waters, kind, moorings);
-			layer.put(SeaGraph.ENTRY_PREFIX + kind.name(), graph.write());
+			layer.put(SeaGraph.ENTRY_PREFIX + kind.name(), SeaGraphWriter.write(graph));
 			System.err.printf("built %s's sea graph, %d nodes, at %.1f s%n", kind, graph.size(), (System.nanoTime() - started) / 1e9);
 		}
 		byte[] written = SailingLayerBuilder.withLayer(zip, layer);
