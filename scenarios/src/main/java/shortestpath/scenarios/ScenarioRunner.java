@@ -102,10 +102,11 @@ public final class ScenarioRunner {
         if (backend == Backend.ASTAR && routingStatic == null) {
             long started = System.nanoTime();
             routingStatic = new AStarRoutingStaticProvider(() -> new CollisionMap(SplitFlagMap.fromResources())).get();
-            // The accounts route on the shared resources' collision data: prepare the sea for that, as the plugin's
-            // provider does for its own
-            shortestpath.pathfinder.sailing.SailingWaters.of(
-                new CollisionMap(shortestpath.pathfinder.PluginResources.map()));
+            // The accounts route on the shared resources' collision data: read the sea and its legs for that now,
+            // rather than in the first route that sails
+            CollisionMap shared = new CollisionMap(shortestpath.pathfinder.PluginResources.map());
+            shortestpath.pathfinder.sailing.SeaFlags.of(shared);
+            shortestpath.pathfinder.sailing.SailingLegs.of(shared);
             routingStaticBuildNanos = System.nanoTime() - started;
         }
     }
