@@ -1,8 +1,8 @@
 // --- Sailing data ---
 //
 // Writes the plugin's sailing data from its collision map and moorings: the collision map's sailing layer
-// (sailing/tiles and sailing/index: the sea and each boat kind's bodies of water; sailing/graph-<KIND>: each kind's sea
-// graph).
+// (sailing/flags: each sea tile's area and, per boat kind, whether a boat can be there and whether it is wide water;
+// sailing/legs: every leg between moorings, per kind and set of parts; sailing/inputs: what they were made from).
 //
 // Usage:
 //   ./gradlew sailingData -PshortestPathDir=../shortest-path [-PsailingDataResources=<resources dir>]
@@ -20,7 +20,7 @@ tasks.register('sailingData', JavaExec) {
             'Optional: -PsailingDataResources=<resources dir>.'
     dependsOn 'testClasses'
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'shortestpath.sailingdata.SailingDataGenerator'
+    mainClass = 'shortestpath.pathfinder.sailing.SailingDataGenerator'
     outputs.upToDateWhen { false }
     maxHeapSize = '4g'
     doFirst {
