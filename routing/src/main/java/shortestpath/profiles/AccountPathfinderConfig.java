@@ -89,8 +89,7 @@ public final class AccountPathfinderConfig extends PathfinderConfig {
     @Override
     protected SailingFleet sailingFleet() {
         Boats boats = state.boats();
-        // Its heading is unknown
-        SailingFleet.Aboard aboard = boats.aboard() == null ? null : new SailingFleet.Aboard(boats.aboardTile(), -1,
+        SailingFleet.Aboard aboard = boats.aboard() == null ? null : new SailingFleet.Aboard(boats.aboardTile(),
             vessel(boats.aboard(), boats));
         // Benchmark harness switch: -Ddashboard.boats=false runs every account on foot
         if (boats.owned().isEmpty() || !Boolean.parseBoolean(System.getProperty("dashboard.boats", "true"))) {
