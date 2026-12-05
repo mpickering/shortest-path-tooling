@@ -91,6 +91,9 @@ compileTestJava.source fileTree(
         'shortestpath/pathfinder/astar/RoutingCuts.java',
         'shortestpath/pathfinder/astar/ComponentLayerWriter.java',
         'shortestpath/pathfinder/sailing/SailingDataFingerprint.java',
+        'shortestpath/pathfinder/sailing/SteeredSearch.java',
+        'shortestpath/pathfinder/sailing/BoatHull.java',
+        'shortestpath/pathfinder/sailing/SeaGate.java',
     ]
 )
 
