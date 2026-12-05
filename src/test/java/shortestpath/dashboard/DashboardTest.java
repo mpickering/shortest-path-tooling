@@ -1,6 +1,7 @@
 package shortestpath.dashboard;
 
 
+import shortestpath.pathfinder.astar.AStarForwardSearch;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -412,7 +413,7 @@ public class DashboardTest {
                 if (observation.getAStar() != null) {
                     observation.getAStar().debugStats().forEach((label, value) -> details.add(label + ": " + value));
                     if (observation.getAStar().getAStarStats() != null) {
-                        details.add("Popped: " + observation.getAStar().getAStarStats().statesPopped());
+                        details.add("Popped: " + observation.getAStar().getAStarStats().get(AStarForwardSearch.Counter.STATES_POPPED));
                     }
                     details.add("Total: " + observation.getTotalNanos());
                 }
