@@ -118,7 +118,7 @@ final class SeaFlagsBuilder
 	// Sets the kind's fits and wide bits in numbers; the count of tiles it fits on
 	private int addFits(SailingVessel.Kind kind, int[] numbers)
 	{
-		BoatHull hull = SailingVessel.of(kind, BoatSpeed.FASTEST).hull();
+		BoatHull hull = BoatHull.of(SailingVessel.of(kind, BoatSpeed.FASTEST));
 		double reach = kind.reach();
 		int fits = 1 << (SeaFlags.FITS_SHIFT + kind.ordinal()), wide = 1 << (SeaFlags.WIDE_SHIFT + kind.ordinal()), count = 0;
 		for (int i = 0; i < clearance.length; i++)
