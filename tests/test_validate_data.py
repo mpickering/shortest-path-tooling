@@ -647,3 +647,16 @@ def test_walkability_committed_transports_clean():
 def test_bbox_committed_transports_clean():
     vd = load_vd()
     assert vd.CHECKS["bbox"]() == []
+
+
+def test_collision_zip_skips_layer_folders(tmp_path, monkeypatch):
+    vd = load_vd()
+    zip_path = _mini_zip(tmp_path / "collision-map.zip", {"30_40": [(0, 0, 0, collision_zip.FLAG_N)]})
+    with zipfile.ZipFile(zip_path, "a") as z:
+        z.writestr("sea/30_40", b"\x01")
+        z.writestr("sailing/flags", b"\x00")
+        z.writestr("stray", b"\x00")
+    monkeypatch.setattr(vd, "COLLISION_ZIP", zip_path)
+    monkeypatch.setattr(vd, "MIN_REGION_COUNT", 1)
+    assert vd.check_collision_zip() == [
+        "collision-map.zip: entry 'stray' does not match <int>_<int>"]
