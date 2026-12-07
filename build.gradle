@@ -94,6 +94,7 @@ compileTestJava.source fileTree(
         'shortestpath/pathfinder/sailing/SteeredSearch.java',
         'shortestpath/pathfinder/sailing/BoatHull.java',
         'shortestpath/pathfinder/sailing/SeaGate.java',
+        'shortestpath/pathfinder/sailing/SeaFlood.java',
     ]
 )
 
