@@ -6,7 +6,7 @@ Usage:
                                  [--repo DIR] [--src REF] [--expect SHA]
                                  [--inherit-from REF]...
                                  [--allow-inherited SHA]... [--master REF]
-                                 [--old-base SHA] [--go]
+                                 [--old-base SHA] [--backup] [--go]
 
   --pr N             resolve the destination from the pull request: fork URL,
                      head branch and head SHA are read fresh with gh
@@ -30,6 +30,14 @@ Usage:
                      listing; repeatable; only for an inherited or reworded
                      commit, never a new one; a value matching no pushed
                      commit is unusable input
+  --backup           create-only copy of an existing head to a branch named
+                     backup/... on the maintainer's own fork (--url and
+                     --branch), for keeping a contributor's old history before
+                     a rewrite; skips the commit message lint, the commit
+                     classes and the build-file check that such a history
+                     fails; refuses --pr, a non-empty --expect,
+                     --inherit-from, --allow-inherited and an existing branch;
+                     reads the branch back after the push
   --go               really push; without it only a dry run is made
 
 Refused (exit 1) before anything is pushed:
@@ -41,6 +49,8 @@ Refused (exit 1) before anything is pushed:
     remote name such as origin or upstream is refused), or it is the
     upstream repository
   - with --pr: the pull request is not open or maintainer edits are off
+  - with --backup: the backup branch already exists (a backup is never
+    overwritten) or is not named backup/...
   - the pushed history changes a Gradle file, the wrapper, or the version line,
     measured from the head's fork base
   - a new or reworded commit message carries an attribution line, a planning
@@ -423,6 +433,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--allow-inherited", action="append", default=[])
     p.add_argument("--master", default=pc.MASTER_REF)
     p.add_argument("--old-base", default=pc.OLD_LINE_TIP)
+    p.add_argument("--backup", action="store_true")
     p.add_argument("--go", action="store_true")
     return p
 
@@ -469,8 +480,65 @@ def _report(
         print(f"note: {pc.clean(note)}")
 
 
+def _check_backup_args(args: argparse.Namespace) -> None:
+    """Refuse a --backup run that names a pull request or content options."""
+    if args.pr is not None:
+        raise pc.UnusableInput(
+            "--backup needs --url and --branch: a backup never goes to a pull request branch"
+        )
+    if args.expect:
+        raise pc.UnusableInput(
+            "--backup is create-only: give --expect an empty value or leave it out"
+        )
+    if args.inherit_from or args.allow_inherited:
+        raise pc.UnusableInput(
+            "--backup does not check commit content, so --inherit-from and "
+            "--allow-inherited do not apply"
+        )
+    if args.branch and not args.branch.startswith("backup/"):
+        raise Refused(f"--backup only creates branches named backup/...: {pc.clean(args.branch)}")
+
+
+def _execute_backup(
+    repo: pc.PathArg, url: str, branch: str, src_sha: str, master_sha: str, args: argparse.Namespace
+) -> int:
+    """Create a backup branch: no content checks, create-only, read back after the push."""
+    print(f"destination: {pc.clean(url)} branch {pc.clean(branch)}")
+    print("lease: absent: new branch")
+    print(f"source: {src_sha} ({pc.clean(args.src)})")
+    print(f"master: {master_sha} ({pc.clean(args.master)})")
+    print(
+        "mode: backup (create-only; commit messages, commit classes and build "
+        "files are not checked)"
+    )
+    beyond = pc.git(repo, "rev-list", "--count", src_sha, f"^{master_sha}").strip()
+    print(f"commits beyond master: {beyond}")
+    real = push_argv(repo, url, branch, "", src_sha)
+    print("push command: " + " ".join(shlex.quote(a) for a in real))
+    if _run_push(push_argv(repo, url, branch, "", src_sha, dry_run=True)) != 0:
+        return pc.EXIT_REFUSED
+    if not args.go:
+        print("dry run only: nothing was pushed. Re-run with --go to push.")
+        return pc.EXIT_OK
+
+    if read_lease(repo, url, branch):
+        raise Refused("remote branch appeared after the dry run")
+    if _run_push(real) != 0:
+        return pc.EXIT_REFUSED
+    if read_lease(repo, url, branch) != src_sha:
+        print(
+            f"error: refs/heads/{pc.clean(branch)} is not at {src_sha[:9]} after the push",
+            file=sys.stderr,
+        )
+        return pc.EXIT_REFUSED
+    print(f"verified: refs/heads/{pc.clean(branch)} at {src_sha}")
+    return pc.EXIT_OK
+
+
 def _execute(args: argparse.Namespace) -> int:
     repo = args.repo
+    if args.backup:
+        _check_backup_args(args)
     if args.pr is not None and args.branch:
         raise pc.UnusableInput("--branch cannot be used with --pr")
     if args.pr is None and not args.branch:
@@ -498,6 +566,10 @@ def _execute(args: argparse.Namespace) -> int:
         )
 
     lease = read_lease(repo, url, branch)
+    if args.backup:
+        if lease:
+            raise Refused(f"{branch} already exists at {lease[:9]}; a backup is never overwritten")
+        return _execute_backup(repo, url, branch, src_sha, master_sha, args)
     if pr_oid is not None and lease != pr_oid:
         raise Refused(
             f"PR head moved between reads: gh says {pr_oid[:9]}, the remote "

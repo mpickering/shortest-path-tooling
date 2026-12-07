@@ -567,6 +567,101 @@ def test_inherit_from_does_not_exempt_a_new_commit(
     assert not git_calls(fork, "push")
 
 
+# ---------- --backup ----------
+
+
+def test_backup_creates_a_verified_branch_from_a_history_the_lint_refuses(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    head = fork.repo.commit("Note the Ph" + "ase 3 work\n\n" + TRAILER, {"docs/x.txt": "x\n"})
+    assert run_wrapper(fork) == 1
+    capsys.readouterr()
+
+    assert run_wrapper(fork, "--backup", "--expect", "", branch="backup/old-head") == 0
+    out = capsys.readouterr().out
+    assert "mode: backup" in out
+    assert "lease: absent: new branch" in out
+    assert "--force-with-lease=refs/heads/backup/old-head: " in out
+    assert "dry run only" in out
+    assert remote_sha(fork, "backup/old-head") == ""
+
+    fork.calls.clear()
+    assert run_wrapper(fork, "--backup", "--go", branch="backup/old-head") == 0
+    assert remote_sha(fork, "backup/old-head") == head
+    assert f"verified: refs/heads/backup/old-head at {head}" in capsys.readouterr().out
+    real = [c for c in git_calls(fork, "push") if "--dry-run" not in c]
+    assert len(real) == 1
+    assert "--force-with-lease=refs/heads/backup/old-head:" in real[0]
+
+
+def test_backup_never_overwrites_an_existing_branch(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fork.repo.push(fork.url, "fresh:refs/heads/backup/old-head")
+    fork.calls.clear()
+    assert run_wrapper(fork, "--backup", branch="backup/old-head") == 1
+    assert "never overwritten" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+    assert remote_sha(fork, "backup/old-head") == fork.lease
+
+
+def test_backup_only_creates_backup_branches(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_wrapper(fork, "--backup", branch="newbranch") == 1
+    assert "backup/" in capsys.readouterr().err
+    assert not git_calls(fork, "ls-remote")
+    assert not git_calls(fork, "push")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ("--pr", "7"),
+        ("--expect", "0" * 40),
+        ("--inherit-from", "fresh"),
+        ("--allow-inherited", "a" * 40),
+    ],
+)
+def test_backup_refuses_options_for_pull_request_pushes(
+    fork: ForkHistory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    extra: tuple[str, str],
+) -> None:
+    seen = fake_gh(monkeypatch, fork)
+    argv = ["--repo", str(fork.repo.path), "--backup", *extra]
+    if extra[0] != "--pr":
+        argv += ["--url", fork.url, "--branch", "backup/old-head"]
+    assert pp.main(argv) == 2
+    assert "--backup" in capsys.readouterr().err
+    assert not seen
+    assert not git_calls(fork, "ls-remote")
+    assert not git_calls(fork, "push")
+
+
+def test_backup_refuses_a_master_source(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_wrapper(fork, "--backup", src="master", branch="backup/old-head") == 1
+    assert "master" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+
+
+def test_backup_go_fails_when_the_branch_is_not_at_the_source_after_the_push(
+    fork: ForkHistory, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real_read = pp.read_lease
+
+    def other_after_push(repo: pc.PathArg, url: str, branch: str) -> str:
+        # Absent before the push; once the branch exists, report another commit.
+        return "1" * 40 if real_read(repo, url, branch) else ""
+
+    monkeypatch.setattr(pp, "read_lease", other_after_push)
+    assert run_wrapper(fork, "--backup", "--go", branch="backup/old-head") == 1
+    assert f"is not at {fork.fix[:9]}" in capsys.readouterr().err
+
+
 # ---------- fork-base guard ----------
 
 
@@ -688,6 +783,9 @@ CHECKLIST_PHRASES = (
     "--go",
     "dry run",
     "no git hook",
+    "--inherit-from",
+    "--backup",
+    "create-only",
 )
 
 

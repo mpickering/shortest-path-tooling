@@ -19,10 +19,22 @@ below are the rules around it.
 6. Inherited contributor commits that carry attribution trailers are listed,
    not blocked. Rewording them is the maintainer's call; `--allow-inherited SHA`
    is the per-commit override for an inherited or reworded commit, and is
-   refused for a new commit.
+   refused for a new commit. When the contributor's original commits live
+   only on a read-only ref (their own rebased branch, fetched locally),
+   `--inherit-from REF` compares the pushed commits with that ref's commits
+   off master too, so a pick that keeps author, date and subject and only
+   gains a credit line is classed as reworded and can be listed rather than
+   refused. It never changes the lease or what is pushed, and a ref that
+   reaches a pushed commit is refused.
 7. No pushes from a local branch named master. Name the destination with an
    explicit `github.com` SSH URL, never https or a remote name. Never push
    to Skretzo/shortest-path with this tool, and never include a Gradle file
    or `version=` change in the diff.
+8. Back up a contributor head before rewriting it, with `--backup --url
+   SSH_URL_OF_YOUR_FORK --branch backup/NAME --src SHA --expect ""`. The
+   mode is create-only: it only creates branches named `backup/...` on the
+   maintainer's fork, refuses one that exists, skips the content checks the
+   old history would fail, and reads the branch back with `ls-remote` after
+   `--go`. A backup push is approved like any other push.
 
 There is no git hook; the wrapper is the guard.
