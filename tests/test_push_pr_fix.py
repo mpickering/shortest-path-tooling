@@ -244,6 +244,28 @@ def inherited_scenario(h: ForkHistory) -> str:
     return original
 
 
+def picked_scenario(h: ForkHistory) -> tuple[str, str]:
+    """Pick a contributor commit that lives only on a local ref, adding a credit line.
+
+    The original sits on `contrib-rebased` and is never pushed to the fork, like
+    a contributor's own rebased branch fetched read-only.  The checked-out
+    branch `rebuilt` holds the pick with author, author date and subject kept.
+    Returns (original SHA, picked SHA).
+    """
+    repo = h.repo
+    repo.git("checkout", "--quiet", "-b", "contrib-rebased", "upstream/master")
+    original = repo.commit(
+        "Add contributor note",
+        {"docs/note.txt": "note\n"},
+        author=CONTRIB,
+        date="1500000000 +0000",
+    )
+    repo.git("checkout", "--quiet", "-b", "rebuilt", "upstream/master")
+    repo.git("cherry-pick", original)
+    repo.git("commit", "--amend", "-q", "-m", "Add contributor note\n\n" + TRAILER)
+    return original, repo.rev("HEAD")
+
+
 def make_clone(h: ForkHistory, tmp_path: Path) -> Path:
     clone = tmp_path / "clone"
     subprocess.run(
@@ -481,6 +503,67 @@ def test_allow_inherited_unknown_sha_is_unusable(
 ) -> None:
     assert run_wrapper(fork, "--allow-inherited", value) == 2
     assert "--allow-inherited" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+
+
+# ---------- --inherit-from ----------
+
+
+def test_inherit_from_reclassifies_a_picked_commit_as_reworded(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    original, picked = picked_scenario(fork)
+    assert run_wrapper(fork) == 1
+    assert "(new) lint hit [attribution]" in capsys.readouterr().err
+
+    assert run_wrapper(fork, "--inherit-from", "contrib-rebased") == 1
+    cap = capsys.readouterr()
+    assert "(reworded) lint hit [attribution]" in cap.err
+    assert f"inherit from: contrib-rebased ({original[:9]})" in cap.out
+
+    assert run_wrapper(fork, "--inherit-from", "contrib-rebased", "--allow-inherited", picked) == 0
+    out = capsys.readouterr().out
+    assert "(not blocking)" in out
+    assert "commits to push: 1" in out
+    assert f"{picked[:9]}  reworded  Add contributor note" in out
+    assert f"--force-with-lease=refs/heads/feat:{fork.lease}" in out
+    assert remote_sha(fork) == fork.lease
+
+
+def test_inherit_from_unknown_ref_is_unusable(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    picked_scenario(fork)
+    assert run_wrapper(fork, "--inherit-from", "refs/does/not/exist") == 2
+    assert "cannot resolve" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+
+
+def test_inherit_from_a_ref_holding_pushed_commits_is_unusable(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, picked = picked_scenario(fork)
+    assert run_wrapper(fork, "--inherit-from", "rebuilt", "--allow-inherited", picked) == 2
+    assert "reaches pushed commit" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+
+
+def test_inherit_from_without_commits_off_master_is_unusable(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    picked_scenario(fork)
+    assert run_wrapper(fork, "--inherit-from", "upstream/master") == 2
+    assert "names no commit off" in capsys.readouterr().err
+    assert not git_calls(fork, "push")
+
+
+def test_inherit_from_does_not_exempt_a_new_commit(
+    fork: ForkHistory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, picked = picked_scenario(fork)
+    fork.repo.commit("Handle the Ph" + "ase 3 follow-up", {"docs/x.txt": "x\n"})
+    assert run_wrapper(fork, "--inherit-from", "contrib-rebased", "--allow-inherited", picked) == 1
+    assert "(new) lint hit [planning]" in capsys.readouterr().err
     assert not git_calls(fork, "push")
 
 

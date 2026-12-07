@@ -4,6 +4,7 @@
 Usage:
   python3 scripts/push_pr_fix.py (--pr N | --url URL --branch NAME) [--gh-repo OWNER/NAME]
                                  [--repo DIR] [--src REF] [--expect SHA]
+                                 [--inherit-from REF]...
                                  [--allow-inherited SHA]... [--master REF]
                                  [--old-base SHA] [--go]
 
@@ -17,6 +18,13 @@ Usage:
                      at (from the inventory), or an empty value for a branch
                      that must not exist yet; a different state means someone
                      pushed since
+  --inherit-from     also compare the pushed commits with the commits of REF
+                     that are not on master, such as a contributor's own
+                     rebased branch fetched read-only, so a picked copy that
+                     keeps author, author date and subject is classed as
+                     reworded instead of new; repeatable; never changes the
+                     lease or what is pushed; a ref that reaches a pushed
+                     commit or has no commit off master is unusable input
   --allow-inherited  downgrade the lint hits of one named pushed commit (full
                      SHA or a unique prefix of at least 7 characters) to a
                      listing; repeatable; only for an inherited or reworded
@@ -362,6 +370,37 @@ def resolve_allowed(commits: Sequence[CommitInfo], values: Iterable[str]) -> set
     return allowed
 
 
+def resolve_inherit_refs(
+    repo: pc.PathArg,
+    values: Iterable[str],
+    master_sha: str,
+    master_name: str,
+    pushed_shas: Sequence[str],
+) -> list[tuple[str, str]]:
+    """Return (value, SHA) for each --inherit-from ref.
+
+    The ref's commits only join the comparison side.  A ref holding a pushed
+    commit would let our own text match itself, so it is unusable, and so is
+    a ref with nothing off master, which can match nothing.
+    """
+    refs = []
+    for value in values:
+        sha = pc.resolve(repo, value)
+        own = set(pc.git(repo, "rev-list", sha, f"^{master_sha}").split())
+        if not own:
+            raise pc.UnusableInput(f"--inherit-from {value}: names no commit off {master_name}")
+        # Every pushed commit is off master, so it is reachable from the ref
+        # exactly when it is one of the ref's own commits.
+        reached = [p for p in pushed_shas if p in own]
+        if reached:
+            raise pc.UnusableInput(
+                f"--inherit-from {value}: it reaches pushed commit {reached[0][:9]}; "
+                f"name the contributor's original commits, not the branch being pushed"
+            )
+        refs.append((value, sha))
+    return refs
+
+
 # ---------- entry point ----------
 
 
@@ -380,6 +419,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--gh-repo", default=UPSTREAM_REPO)
     p.add_argument("--src", default="HEAD")
     p.add_argument("--expect")
+    p.add_argument("--inherit-from", action="append", default=[])
     p.add_argument("--allow-inherited", action="append", default=[])
     p.add_argument("--master", default=pc.MASTER_REF)
     p.add_argument("--old-base", default=pc.OLD_LINE_TIP)
@@ -398,6 +438,7 @@ def _report(
     src_sha: str,
     master_sha: str,
     args: argparse.Namespace,
+    inherit: Sequence[tuple[str, str]],
     fb: pc.ForkBase,
     commits: Sequence[CommitInfo],
     hits: dict[str, list[pc.LintHit]],
@@ -409,6 +450,8 @@ def _report(
     print(f"lease: {lease or 'absent: new branch'}")
     print(f"source: {src_sha} ({pc.clean(args.src)})")
     print(f"master: {master_sha} ({pc.clean(args.master)})")
+    for value, sha in inherit:
+        print(f"inherit from: {pc.clean(value)} ({sha[:9]})")
     print(f"fork base: {fb.sha} ({fb.anchor})")
     for warning in fb.warnings:
         print(f"warning: {pc.clean(warning)}")
@@ -471,7 +514,12 @@ def _execute(args: argparse.Namespace) -> int:
 
     ensure_lease_commit(repo, url, lease)
     pushed_spec = [src_sha, f"^{master_sha}"] + ([f"^{lease}"] if lease else [])
-    old_spec = [lease, f"^{master_sha}"] if lease else []
+    pushed_shas = pc.git(repo, "rev-list", *pushed_spec).split()
+    inherit = resolve_inherit_refs(repo, args.inherit_from, master_sha, args.master, pushed_shas)
+    # The inherited refs widen only the comparison side, never the lease or
+    # the pushed range.
+    old_positives = ([lease] if lease else []) + [sha for _, sha in inherit]
+    old_spec = [*old_positives, f"^{master_sha}"] if old_positives else []
     commits = classify_commits(repo, pushed_spec, old_spec)
     if not commits and lease:
         raise Refused(
@@ -483,7 +531,7 @@ def _execute(args: argparse.Namespace) -> int:
     fb = pc.fork_base(repo, src_sha, master=master_sha, old=args.old_base)
     guard = pc.diff_guard(repo, fb.sha, src_sha)
 
-    _report(url, branch, lease, src_sha, master_sha, args, fb, commits, hits, guard)
+    _report(url, branch, lease, src_sha, master_sha, args, inherit, fb, commits, hits, guard)
     listed = [c for c in commits if hits[c.sha] and (c.cls == "inherited" or c.sha in allowed)]
     if listed:
         print("inherited or allowed commits with lint hits (not blocking):")
