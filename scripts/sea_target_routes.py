@@ -36,6 +36,11 @@ STARTS = [
 
 def sea_codes(zip_path):
     """Each sea tile's area code from the sailing layer's flags, by (x, y)."""
+    return {tile: number & 7 for tile, number in sea_numbers(zip_path).items()}
+
+
+def sea_numbers(zip_path):
+    """Each sea tile's number in the sailing layer's flags (area code, fits and wide bits), by (x, y)."""
     data = zipfile.ZipFile(zip_path).read("sailing/flags")
     count, at = struct.unpack_from(">i", data, 0)[0], 4
     codes = {}
@@ -59,7 +64,7 @@ def sea_codes(zip_path):
             at += 1 + 4 * 4096
         for i, number in enumerate(numbers):
             if number & 7:
-                codes[(rx * 64 + (i & 63), ry * 64 + (i >> 6))] = number & 7
+                codes[(rx * 64 + (i & 63), ry * 64 + (i >> 6))] = number
     return codes
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares benchmark runs of sea-target routes.
+"""Compares benchmark runs of a sailing tier (see the README's sailing benchmarks).
 
 Usage: sea_report.py COLLISION_MAP_ZIP TAG=REPORT.json [TAG=REPORT.json ...]
 
