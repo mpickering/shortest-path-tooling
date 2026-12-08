@@ -7,7 +7,8 @@ there: one whose hull fits on a tile near the spot (the sailing layer's fits bit
 the water needs. A setup with no such boat gets no route there, as its player couldn't be there.
 
 The parts each setup has are the best its Sailing and Construction levels build (CanonicalAccounts, and
-AccountPathfinderConfig.PART_LEVELS). A raft takes no part for fetid, crystal-flecked or icy water.
+AccountPathfinderConfig.PART_LEVELS). A raft takes no part for fetid or crystal-flecked water: it has no room for an
+inoculation station and no keel. It can carry the eternal brazier, for icy water.
 
 Routes already tagged `sailing-aboard` are replaced; the rest of the corpus is kept as it is.
 
@@ -34,7 +35,7 @@ SETUP_AREAS = {
     "end": {TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP, NORTHERN},
     "maxed": {TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP, NORTHERN},
 }
-NO_RAFT_PART = {FETID, CRYSTALLINE, NORTHERN}
+NO_RAFT_PART = {FETID, CRYSTALLINE}
 # How far from the spot a boat's tile may be, in tiles
 REACH = 8
 
