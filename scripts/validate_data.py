@@ -325,9 +325,10 @@ def check_collision_zip() -> list[str]:
     Every entry outside a folder must be ``<int>_<int>`` — the plugin's
     loader ``Integer.parseInt``s both halves, so a stray entry would
     crash map loading outright.  Entries in a folder (``sea/``,
-    ``sailing/``) are layers, which the loader keeps by name.  Each blob must decode to 1-4 planes worth
-    of bits (blobs are trimmed BitSet streams, so any byte length in
-    that range is legal) and carry at least one set bit.  The region
+    ``sailing/``) are layers, which the loader keeps by name.  Each
+    blob must decode to 1-4 planes worth of bits (blobs are trimmed
+    BitSet streams, so any byte length in that range is legal) and
+    carry at least one set bit.  The region
     count itself must be plausibly non-trivial — a handful of entries
     means a truncated artifact.
     """

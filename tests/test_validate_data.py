@@ -14,8 +14,9 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import collision_zip
 import pytest
+
+import collision_zip
 import rebuild_bank_tsv
 
 if TYPE_CHECKING:
