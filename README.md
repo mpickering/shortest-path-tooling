@@ -127,7 +127,7 @@ alone cannot show that a walk is the one the game takes.
 
 ### Sailing benchmarks
 
-The canonical corpus has four sailing tiers, each run with all four profiles (each owns a raft, a skiff and a
+The canonical corpus has five sailing tiers, each run with all four profiles (each owns a raft, a skiff and a
 sloop, at a hull speed and with the parts its levels build):
 
 | Tier | Routes | What it tests |
@@ -136,9 +136,10 @@ sloop, at a hull speed and with the parts its levels build):
 | `sailing-sea` | one to each of the 422 sea-charting spots at sea, from ten land places | Trips to a target at sea: which moorings are tried, and the trips worked out as the search reaches each |
 | `sailing-aboard` | each `sailing-sea` route reversed, starting aboard at its spot | Docking from a boat at sea |
 | `sailing-sea-to-sea` | 500 pairs of spots, a third each under 200 tiles apart, 200 to 600, and further | Sailing straight to a target from the boat, or docking, travelling on land and boarding another boat |
+| `sailing-aboard-to-mooring` | 300 pairs of a spot and a mooring land tile | Docking from a boat at sea where the route goes on, including islands only a boat reaches |
 
 A route that starts aboard starts on the smallest boat its profile has that could be at the spot (its hull fits
-there and its parts allow the water); a profile with none gets no route there. The last three tiers are written
+there and its parts allow the water); a profile with none gets no route there. The last four tiers are written
 from best-path's sea-charting table and the plugin's sailing layer, which they read for where the sea is and which
 boats fit; rewrite them when either changes:
 
@@ -147,6 +148,7 @@ cd scripts
 python3 sea_target_routes.py  CHARTING_TSV ../../shortest-path/src/main/resources/collision-map.zip
 python3 aboard_start_routes.py CHARTING_TSV ../../shortest-path/src/main/resources/collision-map.zip
 python3 sea_to_sea_routes.py  CHARTING_TSV ../../shortest-path/src/main/resources/collision-map.zip
+python3 aboard_to_mooring_routes.py CHARTING_TSV ../../shortest-path/src/main/resources/collision-map.zip ../../shortest-path/src/main/resources/sailing/moorings.tsv
 ```
 
 where `CHARTING_TSV` is best-path's `src/main/resources/com/bestpath/data/charting.tsv`. Run a tier with

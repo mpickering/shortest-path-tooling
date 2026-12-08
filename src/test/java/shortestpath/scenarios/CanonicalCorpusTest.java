@@ -17,7 +17,8 @@ public class CanonicalCorpusTest {
      * sea-charting spot at sea (sea_target_routes.py), from each aboard (aboard_start_routes.py) and between pairs of
      * them (sea_to_sea_routes.py). See the README's sailing benchmarks.
      */
-    private static final Set<String> SAILING = Set.of("sailing", "sailing-sea", "sailing-aboard", "sailing-sea-to-sea");
+    private static final Set<String> SAILING = Set.of("sailing", "sailing-sea", "sailing-aboard", "sailing-sea-to-sea",
+        "sailing-aboard-to-mooring");
 
     @Test
     public void routesAreWellFormed() throws IOException {
