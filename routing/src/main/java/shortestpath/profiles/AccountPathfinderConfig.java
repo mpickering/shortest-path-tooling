@@ -101,7 +101,7 @@ public final class AccountPathfinderConfig extends PathfinderConfig {
             owned.add(boats.moored() == Boats.Moored.EVERY_MOORING ? SailingFleet.Boat.everywhere(vessel)
                 : SailingFleet.Boat.at(vessel, -1, SailingFleet.UNAVAILABLE));
         }
-        return new SailingFleet(owned, aboard, Integer.MAX_VALUE);
+        return new SailingFleet(owned, aboard);
     }
 
     // A boat of kind at the boats' declared speed, in the game's 128ths of a tile per tick, with their parts

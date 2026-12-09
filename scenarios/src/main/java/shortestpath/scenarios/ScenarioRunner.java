@@ -106,8 +106,7 @@ public final class ScenarioRunner {
             // The accounts route on the shared resources' collision data: read the sea and its legs for that now,
             // rather than in the first route that sails
             CollisionMap shared = new CollisionMap(shortestpath.pathfinder.PluginResources.map());
-            shortestpath.pathfinder.sailing.SeaFlags.of(shared);
-            shortestpath.pathfinder.sailing.SailingLegs.of(shared);
+            shortestpath.pathfinder.sailing.SeaFlags.of(shared).legs();
             routingStaticBuildNanos = System.nanoTime() - started;
         }
     }
