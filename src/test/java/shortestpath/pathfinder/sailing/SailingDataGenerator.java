@@ -13,9 +13,8 @@ import shortestpath.pathfinder.SplitFlagMap;
 
 /**
  * Writes the collision map's sailing layer ({@link SeaFlags#LAYER}) from the collision map and the moorings: the sea
- * ({@link SailingLayerBuilder}), the per-tile {@link SeaFlags} ({@link SeaFlagsBuilder}), the legs between moorings
- * ({@link SailingLegsBuilder}), the moorings nearest each patch of sea ({@link NearbyMooringsBuilder}) and a fingerprint
- * of the inputs. Run it with the {@code sailingData} task whenever the
+ * ({@link SailingLayerBuilder}), the per-tile {@link SeaFlags} and bodies of water ({@link SeaFlagsBuilder}), the legs
+ * between moorings ({@link SailingLegsBuilder}) and a fingerprint of the inputs. Run it with the {@code sailingData} task whenever the
  * collision map, the moorings or the sailing rules change, and before the routing cuts, whose fingerprint covers the
  * whole collision map. The plugin's {@code SailingDataTest} fails while the committed data is stale.
  */
@@ -37,16 +36,14 @@ public final class SailingDataGenerator
 		CollisionMap map = new CollisionMap(split);
 		Map<Integer, Integer> sea = SailingLayerBuilder.sea(split, moorings);
 		System.err.printf("sea: %d tiles at %.1f s%n", sea.size(), (System.nanoTime() - started) / 1e9);
-		byte[] flags = SeaFlagsBuilder.build(map, sea, moorings, SailingLayerBuilder::tileLayer);
-		System.err.printf("flags: %d bytes at %.1f s%n", flags.length, (System.nanoTime() - started) / 1e9);
-		SeaFlags seaFlags = SeaFlags.of(map, flags);
+		SeaFlagsBuilder.Built flags = SeaFlagsBuilder.build(map, sea, moorings, SailingLayerBuilder::tileLayer);
+		System.err.printf("flags: %d bytes at %.1f s%n", flags.flags.length, (System.nanoTime() - started) / 1e9);
+		SeaFlags seaFlags = SeaFlags.of(map, flags.flags, flags.bodies);
 		byte[] legs = SailingLegsBuilder.build(map, seaFlags, moorings, threads);
-		byte[] nearby = NearbyMooringsBuilder.build(map, seaFlags, sea.keySet(), moorings, threads);
-		System.err.printf("nearby: %d bytes at %.1f s%n", nearby.length, (System.nanoTime() - started) / 1e9);
 		SortedMap<String, byte[]> layer = new TreeMap<>();
-		layer.put(SeaFlags.ENTRY, flags);
+		layer.put(SeaFlags.ENTRY, flags.flags);
+		layer.put(SeaFlags.BODIES, flags.bodies);
 		layer.put(SailingLegs.ENTRY, legs);
-		layer.put(SeaFlags.NEARBY, nearby);
 		layer.put(SeaFlags.INPUTS, SailingDataFingerprint.of(zip, moorings).getBytes(StandardCharsets.UTF_8));
 		byte[] written = SailingLayerBuilder.withLayer(zip, layer);
 		Files.write(zipPath, written);

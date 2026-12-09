@@ -1,10 +1,14 @@
 package shortestpath.pathfinder.sailing;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.sailing.BoatSpeed;
@@ -17,8 +21,14 @@ import shortestpath.sailing.BoatSpeed;
  * over (not sea, blocked, or walled on a side, as {@link BoatHull} treats it), computed exactly with Felzenszwalb and
  * Huttenlocher's distance transform. A kind fits where the clearance exceeds its reach plus half a tile's diagonal, or
  * else where its hull is clear facing some heading. A tile is wide for a kind where the hull cannot touch anything from
- * anywhere within half a tile of it. Finally, fit and wide tiles that a boat of the kind with every part cannot reach
+ * anywhere within half a tile of it. Then fit and wide tiles that a boat of the kind with every part cannot reach
  * from any berth, by a {@link SeaFlood}, are cleared.
+ * <p>
+ * Last come the bodies of water ({@link SeaFlags#BODIES}). For each kind, a {@link SeaFlood} step either way joins two
+ * tiles of one area; a step from one area to another joins their bodies. The bodies are shared by every kind: tiles any
+ * kind joins are in one body, and only bodies of at least {@value #MIN_BODY_TILES} tiles are kept, the rest being
+ * corners of berths a boat can hardly move in. The build fails if that would ever tell a kind it can sail somewhere it
+ * cant: two of its own bodies made one, or a join it doesnt have.
  */
 final class SeaFlagsBuilder
 {
@@ -27,6 +37,8 @@ final class SeaFlagsBuilder
 	/** Clearance beyond a kind's reach that makes a tile wide: half a tile's diagonal plus the most a sample strays. */
 	private static final double WIDE_MARGIN = HALF_DIAGONAL + 0.96;
 	private static final int MARGIN = 16;
+	/** The fewest tiles a body of water keeps. */
+	private static final int MIN_BODY_TILES = 1000;
 
 	private final CollisionMap map;
 	private final int minX, minY, width, height;
@@ -63,11 +75,23 @@ final class SeaFlagsBuilder
 		distances(free);
 	}
 
+	/** The layer's entries this builds: {@link SeaFlags#ENTRY} and {@link SeaFlags#BODIES}. */
+	static final class Built
+	{
+		final byte[] flags, bodies;
+
+		Built(byte[] flags, byte[] bodies)
+		{
+			this.flags = flags;
+			this.bodies = bodies;
+		}
+	}
+
 	/**
-	 * The flags of the sea {@code sea} (each tile's area code, by packed tile) on {@code map}, as the layer entry
-	 * {@link SeaFlags#ENTRY} holds them, made into a layer by {@code layer}.
+	 * The flags and bodies of water of the sea {@code sea} (each tile's area code, by packed tile) on {@code map}, the
+	 * flags made into a layer by {@code layer}.
 	 */
-	static byte[] build(CollisionMap map, Map<Integer, Integer> sea, List<SailingMooring> moorings, Layer layer) throws IOException
+	static Built build(CollisionMap map, Map<Integer, Integer> sea, List<SailingMooring> moorings, Layer layer) throws IOException
 	{
 		SeaFlagsBuilder builder = new SeaFlagsBuilder(map, sea);
 		int[] numbers = new int[builder.area.length];
@@ -79,7 +103,9 @@ final class SeaFlagsBuilder
 		}
 		byte[] all = builder.layer(numbers, layer);
 		// Then only where a boat of the kind gets to from a berth
-		SeaFlags flags = SeaFlags.of(map, all);
+		SeaFlags flags = SeaFlags.of(map, all, null);
+		int[][] parents = new int[SailingVessel.Kind.values().length][];
+		List<List<int[]>> joins = new ArrayList<>();
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
 			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.FASTEST).fullyFitted();
@@ -98,8 +124,140 @@ final class SeaFlagsBuilder
 				cut++;
 			}
 			System.err.printf("%s: %d tiles no berth gets to%n", kind, cut);
+			List<int[]> across = new ArrayList<>();
+			parents[kind.ordinal()] = builder.join(flags, vessel, numbers, across);
+			joins.add(across);
 		}
-		return builder.layer(numbers, layer);
+		byte[] bodies = builder.bodies(numbers, parents, joins);
+		return new Built(builder.layer(numbers, layer), bodies);
+	}
+
+	// Joins the tiles of each body of water of vessel's kind: each tile's parent, and in across the steps from one area
+	// to another
+	private int[] join(SeaFlags flags, SailingVessel vessel, int[] numbers, List<int[]> across)
+	{
+		int fits = 1 << (SeaFlags.FITS_SHIFT + vessel.kind().ordinal());
+		int[] parent = identity(area.length);
+		BoatHull hull = BoatHull.of(vessel);
+		for (int i = 0; i < area.length; i++)
+		{
+			if ((numbers[i] & fits) == 0) continue;
+			int x = minX + i % width, y = minY + i / width;
+			for (int k = 0; k < SeaFlood.STEPS; k++)
+			{
+				int j = index(x + SeaFlood.dx(k), y + SeaFlood.dy(k));
+				if ((numbers[j] & fits) == 0 || area[j] == area[i] && find(parent, i) == find(parent, j)) continue;
+				if (!SeaFlood.steps(map, flags, vessel, hull, x, y, k)) continue;
+				if (area[j] == area[i]) parent[find(parent, i)] = find(parent, j);
+				else across.add(new int[] {i, j});
+			}
+		}
+		hull.release();
+		return parent;
+	}
+
+	// The bodies of water every kind shares, from each kind's (parents, joins): numbered into numbers, and the entry
+	private byte[] bodies(int[] numbers, int[][] parents, List<List<int[]>> joins)
+	{
+		int kinds = parents.length, all = 0;
+		for (int k = 0; k < kinds; k++) all |= 1 << (SeaFlags.FITS_SHIFT + k);
+		int[] shared = identity(area.length);
+		for (int k = 0; k < kinds; k++)
+		{
+			int fits = 1 << (SeaFlags.FITS_SHIFT + k);
+			for (int i = 0; i < area.length; i++) if ((numbers[i] & fits) != 0) shared[find(shared, i)] = find(shared, find(parents[k], i));
+		}
+		Map<Integer, Integer> size = new HashMap<>();
+		for (int i = 0; i < area.length; i++) if ((numbers[i] & all) != 0) size.merge(find(shared, i), 1, Integer::sum);
+		// Number the kept bodies from 1 in tile order
+		Map<Integer, Integer> body = new TreeMap<>();
+		List<Integer> roots = new ArrayList<>();
+		for (int i = 0; i < area.length; i++)
+		{
+			int root = find(shared, i);
+			if ((numbers[i] & all) == 0 || size.get(root) < MIN_BODY_TILES) continue;
+			if (!body.containsKey(root))
+			{
+				body.put(root, roots.size() + 1);
+				roots.add(root);
+			}
+			numbers[i] |= body.get(root) << SeaFlags.BODY_SHIFT;
+		}
+		if (roots.size() > SeaFlags.MAX_BODIES) throw new IllegalStateException(roots.size() + " bodies of water, more than a tile has room for");
+		List<Set<Integer>> links = new ArrayList<>();
+		for (int b = 0; b <= roots.size(); b++) links.add(new TreeSet<>());
+		List<Set<Long>> ownLinks = new ArrayList<>();
+		List<Set<Integer>> ownBodies = new ArrayList<>();
+		for (int k = 0; k < kinds; k++)
+		{
+			// The kind's own big bodies, each in a body of its own
+			Map<Integer, Integer> ownSize = new HashMap<>(), ownBody = new HashMap<>();
+			int fits = 1 << (SeaFlags.FITS_SHIFT + k);
+			for (int i = 0; i < area.length; i++) if ((numbers[i] & fits) != 0) ownSize.merge(find(parents[k], i), 1, Integer::sum);
+			for (Map.Entry<Integer, Integer> own : ownSize.entrySet())
+			{
+				Integer b = body.get(find(shared, own.getKey()));
+				if (own.getValue() < MIN_BODY_TILES || b == null) continue;
+				Integer other = ownBody.put(b, own.getKey());
+				if (other != null) throw new IllegalStateException(SailingVessel.Kind.values()[k] + " has two bodies of water in body " + b);
+			}
+			Set<Long> own = new TreeSet<>();
+			for (int[] step : joins.get(k))
+			{
+				Integer a = body.get(find(shared, step[0])), b = body.get(find(shared, step[1]));
+				if (a == null || b == null) continue;
+				links.get(a).add(b);
+				links.get(b).add(a);
+				own.add((long) Math.min(a, b) << 32 | Math.max(a, b));
+			}
+			ownLinks.add(own);
+			ownBodies.add(ownBody.keySet());
+		}
+		// Every join between two bodies a kind is in, the kind makes itself
+		for (int k = 0; k < kinds; k++)
+		{
+			for (int a = 1; a <= roots.size(); a++)
+			{
+				for (int b : links.get(a))
+				{
+					if (a < b && ownBodies.get(k).contains(a) && ownBodies.get(k).contains(b)
+						&& !ownLinks.get(k).contains((long) a << 32 | b))
+						throw new IllegalStateException(SailingVessel.Kind.values()[k] + " does not join bodies " + a + " and " + b);
+				}
+			}
+		}
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		out.write(roots.size());
+		for (int b = 1; b <= roots.size(); b++)
+		{
+			out.write(area[roots.get(b - 1)]);
+			out.write(links.get(b).size());
+			for (int next : links.get(b)) out.write(next);
+			System.err.printf("body %d: area %d, %d tiles, joins %s%n", b, area[roots.get(b - 1)], size.get(roots.get(b - 1)), links.get(b));
+		}
+		return out.toByteArray();
+	}
+
+	private int index(int x, int y)
+	{
+		return (x - minX) + (y - minY) * width;
+	}
+
+	private static int[] identity(int n)
+	{
+		int[] parent = new int[n];
+		for (int i = 0; i < n; i++) parent[i] = i;
+		return parent;
+	}
+
+	private static int find(int[] parent, int i)
+	{
+		while (parent[i] != i)
+		{
+			parent[i] = parent[parent[i]];
+			i = parent[i];
+		}
+		return i;
 	}
 
 	/** Makes a tile layer's bytes from each tile's number, by packed tile. */

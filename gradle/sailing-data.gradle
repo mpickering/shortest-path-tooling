@@ -1,9 +1,9 @@
 // --- Sailing data ---
 //
 // Writes the plugin's sailing data from its collision map and moorings: the collision map's sailing layer
-// (sailing/flags: each sea tile's area and, per boat kind, whether a boat can be there and whether it is wide water;
-// sailing/legs: every leg between moorings, per kind and set of parts; sailing/nearby: the moorings quickest to reach
-// from each 16 x 16 patch of sea, per kind; sailing/inputs: what they were made from).
+// (sailing/flags: each sea tile's area, body of water and, per boat kind, whether a boat can be there and whether it is
+// wide water; sailing/bodies: each body of water's area and the bodies it joins; sailing/legs: every leg between
+// moorings, per kind and set of parts; sailing/inputs: what they were made from).
 //
 // Usage:
 //   ./gradlew sailingData -PshortestPathDir=../shortest-path [-PsailingDataResources=<resources dir>]
