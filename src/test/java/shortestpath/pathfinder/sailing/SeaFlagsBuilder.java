@@ -26,9 +26,10 @@ import shortestpath.sailing.BoatSpeed;
  * <p>
  * Last come the bodies of water ({@link SeaFlags#BODIES}). For each kind, a {@link SeaFlood} step either way joins two
  * tiles of one area; a step from one area to another joins their bodies. The bodies are shared by every kind: tiles any
- * kind joins are in one body, and only bodies of at least {@value #MIN_BODY_TILES} tiles are kept, the rest being
- * corners of berths a boat can hardly move in. The build fails if that would ever tell a kind it can sail somewhere it
- * cant: two of its own bodies made one, or a join it doesnt have.
+ * kind joins are in one body, and only bodies of at least {@value #MIN_BODY_TILES} tiles are numbered. The rest, corners
+ * of berths and small pockets the flood's steps don't join though a boat may sail them, take the body of the water
+ * next to them, so no boat that is there is ever stranded. The build fails if that would ever tell a kind it can sail
+ * somewhere it can't: two of its own big bodies made one, or a join it doesn't have.
  */
 final class SeaFlagsBuilder
 {
@@ -183,6 +184,7 @@ final class SeaFlagsBuilder
 			}
 			numbers[i] |= body.get(root) << SeaFlags.BODY_SHIFT;
 		}
+		fillPockets(numbers, all);
 		if (roots.size() > SeaFlags.MAX_BODIES) throw new IllegalStateException(roots.size() + " bodies of water, more than a tile has room for");
 		List<Set<Integer>> links = new ArrayList<>();
 		for (int b = 0; b <= roots.size(); b++) links.add(new TreeSet<>());
@@ -236,6 +238,28 @@ final class SeaFlagsBuilder
 			System.err.printf("body %d: area %d, %d tiles, joins %s%n", b, area[roots.get(b - 1)], size.get(roots.get(b - 1)), links.get(b));
 		}
 		return out.toByteArray();
+	}
+
+	// Gives each tile a boat can be on but in no body the body of the nearest tile in one, by tile edges
+	private void fillPockets(int[] numbers, int all)
+	{
+		int mask = SeaFlags.MAX_BODIES << SeaFlags.BODY_SHIFT;
+		int[] queue = new int[area.length];
+		int head = 0, tail = 0;
+		for (int i = 0; i < area.length; i++) if ((numbers[i] & mask) != 0) queue[tail++] = i;
+		while (head < tail)
+		{
+			int i = queue[head++];
+			for (int j : new int[] {i + 1, i - 1, i + width, i - width})
+			{
+				if ((numbers[j] & all) == 0 || (numbers[j] & mask) != 0) continue;
+				numbers[j] |= numbers[i] & mask;
+				queue[tail++] = j;
+			}
+		}
+		int left = 0;
+		for (int i = 0; i < area.length; i++) if ((numbers[i] & all) != 0 && (numbers[i] & mask) == 0) left++;
+		if (left > 0) throw new IllegalStateException(left + " tiles a boat can be on are in no body of water");
 	}
 
 	private int index(int x, int y)
