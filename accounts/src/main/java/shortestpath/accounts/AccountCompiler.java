@@ -38,6 +38,9 @@ public final class AccountCompiler {
     }
 
     private static final List<QuestVariable> QUEST_VARIABLES = List.of(
+        // The sailing quests a mooring needs started; finished as the last value Quest Helper steps on
+        varbit(Quest.TROUBLED_TORTUGANS, VarbitID.TT, 42),
+        varbit(Quest.THE_RED_REEF, VarbitID.TRR, 40),
         varbit(Quest.THE_FORSAKEN_TOWER, VarbitID.LOVAQUEST, 11),
         varbit(Quest.THE_FORSAKEN_TOWER, VarbitID.LOVAQUEST_REWARD, 1),
         varbit(Quest.MAKING_FRIENDS_WITH_MY_ARM, VarbitID.MY2ARM_STATUS, 207),
