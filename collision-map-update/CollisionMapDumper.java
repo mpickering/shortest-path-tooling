@@ -735,7 +735,7 @@ public class CollisionMapDumper
 	 * table is limited to rows whose tiles are disconnected from every
 	 * transport-anchored component (and therefore from the real game
 	 * world). Each entry is a closed x-range on a single row:
-	 * {y, firstX, lastX} on plane 0.
+	 * {y, firstX, lastX} on plane 0 (see {@link #blockedTiles}).
 	 */
 	private static final int[][] CRANDOR_SEALED_TILES = new int[][]
 	{
@@ -767,8 +767,23 @@ public class CollisionMapDumper
 		{2759, 2802, 2802}
 	};
 
-	private static final Set<Long> BLOCKED_TILES = blockedTiles(CRANDOR_SEALED_TILES, KING_AWOWOGEI_ENTRANCES);
+	// Consortium secretaries in Keldagrim sit at their desks and never move,
+	// but NPCs leave no collision in the cache, so routes ran through their
+	// seats (Skretzo/shortest-path#670). Each seat fills the one-tile gap
+	// between the office wall and the desk. {y, firstX, lastX, plane}.
+	private static final int[][] CONSORTIUM_SECRETARIES = new int[][]
+	{
+		{10192, 2891, 2891, 1}, // Brown Engine
+		{10197, 2892, 2892, 1}, // Silver Cog
+		{10207, 2891, 2891, 1}, // White Chisel
+		{10211, 2889, 2889, 1}, // Green Gemstone
+		{10205, 2869, 2869, 1}  // Blue Opal
+	};
 
+	private static final Set<Long> BLOCKED_TILES = blockedTiles(CRANDOR_SEALED_TILES, KING_AWOWOGEI_ENTRANCES,
+		CONSORTIUM_SECRETARIES);
+
+	// A row is {y, firstX, lastX}, on plane 0 unless a fourth value gives the plane.
 	private static Set<Long> blockedTiles(int[][]... groups)
 	{
 		Set<Long> tiles = new HashSet<>();
@@ -776,18 +791,24 @@ public class CollisionMapDumper
 		{
 			for (int[] row : rows)
 			{
+				int plane = row.length > 3 ? row[3] : 0;
 				for (int x = row[1]; x <= row[2]; x++)
 				{
-					tiles.add(((long) x << 32) | (row[0] & 0xffffffffL));
+					tiles.add(tileKey(x, row[0], plane));
 				}
 			}
 		}
 		return tiles;
 	}
 
+	private static long tileKey(int x, int y, int z)
+	{
+		return ((long) z << 48) | ((long) (x & 0xffffff) << 24) | (y & 0xffffff);
+	}
+
 	private static boolean isBlockedTile(int x, int y, int z)
 	{
-		return z == 0 && BLOCKED_TILES.contains(((long) x << 32) | (y & 0xffffffffL));
+		return BLOCKED_TILES.contains(tileKey(x, y, z));
 	}
 
 	/**
