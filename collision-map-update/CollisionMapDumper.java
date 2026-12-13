@@ -776,6 +776,7 @@ public class CollisionMapDumper
 		{10192, 2891, 2891, 1}, // Brown Engine
 		{10197, 2892, 2892, 1}, // Silver Cog
 		{10207, 2891, 2891, 1}, // White Chisel
+		{10211, 2889, 2889, 1}, // Green Gemstone
 		{10205, 2869, 2869, 1}  // Blue Opal
 	};
 
