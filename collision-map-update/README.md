@@ -27,6 +27,11 @@ This workflow automates extraction of the latest Old School RuneScape (OSRS) col
    land, as open sea is as walkable as a beach. The `sailingData` task then adds its own `sailing/` layer (the
    sea a boat reaches from its moorings, and where each kind of boat can get to) to the zip.
 
+   The same JAR also holds [`WorldMapAreaDumper.java`](WorldMapAreaDumper.java), which writes the plugin's
+   `world-map-areas.tsv`: the parts of each underground world map drawn away from their real tiles, as rectangles with
+   the offset to the real tile and the lowest plane drawn there. The plugin uses it to turn a world map click into the
+   real tile, and to draw paths and the target marker where the map shows them.
+
 6. **Store and Commit Output**  
    The resulting `collision-map.zip` is moved to `src/main/resources/`, replacing the previous version if it has changed. If the map was updated, the workflow commits and pushes the new file to the repository, ensuring the latest collision data is always available.
 

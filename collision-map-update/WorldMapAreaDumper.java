@@ -18,6 +18,11 @@ import net.runelite.cache.fs.Archive;
 import net.runelite.cache.fs.FSFile;
 import net.runelite.cache.fs.Index;
 import net.runelite.cache.fs.Store;
+import org.apache.commons.cli.CommandLine;
+import org.apache.commons.cli.DefaultParser;
+import org.apache.commons.cli.Option;
+import org.apache.commons.cli.Options;
+import org.apache.commons.cli.ParseException;
 
 /**
  * World map area dumper
@@ -26,25 +31,49 @@ import net.runelite.cache.fs.Store;
  * planes side by side. For each map this writes the drawn rectangles that are
  * not their own tiles on plane 0, with the real tile's offset and the lowest
  * drawn plane, so the plugin can turn a world map click into the real tile.
- * Run "java -cp cache.jar net.runelite.cache.WorldMapDumper ../cache ../world-map-areas.tsv"
+ * Each output row is: map name, x, y, width, height, dx, dy, plane. The map draws
+ * the spot (x, y) to show the real tile (x + dx, y + dy), and plane is the lowest
+ * plane drawn there. Offsets are whole 8x8 zones, as maps are built from zones.
+ *
+ * Run "java -cp cache.jar net.runelite.cache.WorldMapAreaDumper --cachedir ../cache --outputfile ../world-map-areas.tsv"
  */
-public class WorldMapDumper
+public class WorldMapAreaDumper
 {
 	public static void main(String[] args) throws IOException
 	{
-		try (Store store = new Store(new File(args[0])); PrintWriter out = new PrintWriter(args[1], "UTF-8"))
+		Options options = new Options();
+		options.addOption(Option.builder().longOpt("cachedir").hasArg().required().build());
+		options.addOption(Option.builder().longOpt("outputfile").hasArg().required().build());
+
+		CommandLine cmd;
+		try
+		{
+			cmd = new DefaultParser().parse(options, args);
+		}
+		catch (ParseException ex)
+		{
+			System.err.println("Error parsing command line options: " + ex.getMessage());
+			System.exit(-1);
+			return;
+		}
+
+		try (Store store = new Store(new File(cmd.getOptionValue("cachedir")));
+			PrintWriter out = new PrintWriter(cmd.getOptionValue("outputfile"), "UTF-8"))
 		{
 			store.load();
-			// The world map index is unnamed: archive 0 holds the map details, 1 the composite maps
+			// Found the way RuneLite's WorldMapManager finds them
 			Index index = store.getIndex(IndexType.WORLDMAP);
+			Archive details = index.isNamed() ? index.findArchiveByName("details") : index.getArchive(WorldMapManager.DETAILS_ID);
+			Archive composites = index.isNamed() ? index.findArchiveByName("compositemap") : index.getArchive(WorldMapManager.COMPOSITEMAP_ID);
+			// A map's details and composite map share a file id
 			Map<Integer, String> names = new HashMap<>();
-			for (FSFile file : files(store, index.getArchive(0)))
+			for (FSFile file : files(store, details))
 			{
 				names.put(file.getFileId(), new WorldMapLoader().load(file.getContents(), file.getFileId()).name);
 			}
 			WorldMapCompositeLoader loader = new WorldMapCompositeLoader().configureForRevision(index.getRevision());
 			out.println("#map\tx\ty\twidth\theight\tdx\tdy\tplane");
-			for (FSFile file : files(store, index.getArchive(1)))
+			for (FSFile file : files(store, composites))
 			{
 				WorldMapCompositeDefinition map = loader.load(file.getContents());
 				String name = names.get(file.getFileId());
