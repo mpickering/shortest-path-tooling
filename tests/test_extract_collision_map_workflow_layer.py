@@ -1,7 +1,7 @@
 """Structure checks for the plugin's collision-map extraction workflow.
 
 The workflow must regenerate the routing-components layer after the cuts, gate on it, and
-commit all three generated artifacts. The workflow file lives in the read-only plugin
+commit the generated artifacts. The workflow file lives in the read-only plugin
 submodule, so it is only parsed here, never edited.
 """
 
@@ -51,8 +51,13 @@ def test_gate_requires_a_non_empty_layer(steps: list[dict[str, Any]]) -> None:
     assert f"test -s {LAYER}" in steps[_index(steps, "Verify generated artifacts")]["run"]
 
 
-def test_commit_step_stages_all_three_artifacts(steps: list[dict[str, Any]]) -> None:
+def test_commit_step_stages_all_generated_artifacts(steps: list[dict[str, Any]]) -> None:
     commit = steps[_index(steps, "Commit changes")]["with"]["add"].split()
     assert sorted(commit) == sorted(
-        ["src/main/resources/collision-map.zip", "src/test/resources/routing-cuts.bin", LAYER]
+        [
+            "src/main/resources/collision-map.zip",
+            "src/test/resources/routing-cuts.bin",
+            LAYER,
+            "src/main/resources/world-map-areas.tsv",
+        ]
     )
