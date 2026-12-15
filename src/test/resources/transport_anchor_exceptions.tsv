@@ -18,3 +18,7 @@ src/main/resources/transports/transports.tsv	Open Odd-looking wall	varbit-gated 
 src/main/resources/transports/transports.tsv	Open Colony gate	Piscatoris Fishing Colony gate (Swan Song) — upstream rows name no object id
 src/main/resources/transports/transports.tsv	Pass-through Entryway	Death on the Isle villa entryway — upstream row names no object id
 src/main/resources/transports/transports.tsv	Dig Spade	Olaf's Quest dungeon entrance (#986): digging with a spade uses an item, so there is no object id
+src/main/resources/transports/agility_shortcuts.tsv	Cross Darts	Brimhaven Agility Arena recovery-floor obstacle label without an object id
+src/main/resources/transports/agility_shortcuts.tsv	Cross Floor spikes	Brimhaven Agility Arena recovery-floor obstacle label without an object id
+src/main/resources/transports/agility_shortcuts.tsv	Cross Pressure pad	Brimhaven Agility Arena recovery-floor obstacle label without an object id
+src/main/resources/transports/agility_shortcuts.tsv	Cross Spinning blades	Brimhaven Agility Arena recovery-floor obstacle label without an object id

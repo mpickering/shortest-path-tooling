@@ -940,6 +940,12 @@ public class CollisionMapDumper
 
 		ARDOUGNE_BASEMENT_CELL_DOOR_35795(35795),
 
+		// Locked Ardougne crossings are handled by transport requirements.
+		ARDOUGNE_SEWER_GATE_11722(11722, 2655, 9714, 0),
+		ARDOUGNE_SEWER_GATE_11721(11721, 2655, 9715, 0),
+		ARDOUGNE_RAT_PITS_DOOR_10325(10325, 2665, 9663, 0),
+		CHAOS_DRUID_TOWER_DOOR_11723(11723, 2565, 3356, 0),
+
 		// The Ardeaglais doors require solving the Fallen From Grace lock.
 		ARDEAGLAIS_CATHEDRAL_DOOR_62368(62368),
 		ARDEAGLAIS_CATHEDRAL_DOOR_62369(62369),

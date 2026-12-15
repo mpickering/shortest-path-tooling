@@ -513,8 +513,7 @@ def test_region_override_skips_files_without_column(
     [
         # Every Region override cell today is an exact LeagueRegion name.
         pytest.param("region-override", id="region_override"),
-        # The 15 upstream no-id anchor cells are covered by the curated
-        # exceptions file.
+        # Upstream no-id anchor cells are covered by the curated exceptions file.
         pytest.param("tsv-structure", id="tsv_structure"),
         # Every baseline finding is covered by a curated exception row.
         pytest.param("walkability", id="walkability"),
