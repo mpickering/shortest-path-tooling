@@ -39,6 +39,12 @@ import org.apache.commons.cli.ParseException;
  */
 public class WorldMapAreaDumper
 {
+	// The plugin uses the first rectangle that covers a click. Write these before the cache rectangles.
+	private static final String[] MAP_OVERRIDES = {
+		// The game draws Brimhaven's platforms above its recovery floor at the same coordinates.
+		"Ardent Ocean Underground\t2759\t9544\t49\t49\t0\t0\t3",
+	};
+
 	public static void main(String[] args) throws IOException
 	{
 		Options options = new Options();
@@ -73,6 +79,10 @@ public class WorldMapAreaDumper
 			}
 			WorldMapCompositeLoader loader = new WorldMapCompositeLoader().configureForRevision(index.getRevision());
 			out.println("#map\tx\ty\twidth\theight\tdx\tdy\tplane");
+			for (String override : MAP_OVERRIDES)
+			{
+				out.println(override);
+			}
 			for (FSFile file : files(store, composites))
 			{
 				WorldMapCompositeDefinition map = loader.load(file.getContents());

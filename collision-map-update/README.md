@@ -31,6 +31,9 @@ This workflow automates extraction of the latest Old School RuneScape (OSRS) col
    `world-map-areas.tsv`: the parts of each underground world map drawn away from their real tiles, as rectangles with
    the offset to the real tile and the lowest plane drawn there. The plugin uses it to turn a world map click into the
    real tile, and to draw paths and the target marker where the map shows them.
+   Add exceptions for maps that draw a different floor to the dumper's `MAP_OVERRIDES` list. The
+   dumper writes those rectangles first, so the weekly export keeps them and the plugin tries them
+   before cache-derived rectangles.
 
 6. **Store and Commit Output**  
    The resulting `collision-map.zip` is moved to `src/main/resources/`, replacing the previous version if it has changed. If the map was updated, the workflow commits and pushes the new file to the repository, ensuring the latest collision data is always available.
