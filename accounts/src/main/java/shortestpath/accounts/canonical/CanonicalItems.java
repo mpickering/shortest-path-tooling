@@ -50,7 +50,9 @@ final class CanonicalItems {
         return items(1_000, ItemID.DRAMEN_STAFF, ItemID.COINS_995, ItemID.AMULET_OF_GLORY,
             ItemID.RING_OF_DUELING8, ItemID.GAMES_NECKLACE8, ItemID.TELEPORT_TO_HOUSE,
             ItemID.SKILLS_NECKLACE4, ItemID.COMBAT_BRACELET4, ItemID.RING_OF_WEALTH_5,
-            ItemID.NECKLACE_OF_PASSAGE5);
+            ItemID.NECKLACE_OF_PASSAGE5,
+            // Items transports need: a spade for holes, logs for balloon flights
+            ItemID.SPADE, ItemID.LOGS);
     }
 
     static Map<Integer, Integer> midBank() {
@@ -74,7 +76,11 @@ final class CanonicalItems {
             ItemID.MASTER_SCROLL_BOOK, ItemID.KHAREDSTS_MEMOIRS, ItemID.DRAKANS_MEDALLION,
             ItemID.ICY_BASALT, ItemID.STONY_BASALT, ItemID.RADAS_BLESSING_3,
             ItemID.ETERNAL_TELEPORT_CRYSTAL, ItemID.BOOK_OF_THE_DEAD, ItemID.ENHANCED_QUETZAL_WHISTLE,
-            ItemID.PENDANT_OF_ATES, ItemID.SAILORS_AMULET);
+            ItemID.PENDANT_OF_ATES, ItemID.SAILORS_AMULET,
+            // Items transports need: a spade, logs, a raw chicken for the Chicken Shrine, a diamond for Zanaris'
+            // magic doors, a pet rock and rune thrownaxe for Waterbirth's doors, a ship ticket for Captain Shanks
+            ItemID.SPADE, ItemID.LOGS, ItemID.RAW_CHICKEN, ItemID.DIAMOND, ItemID.PET_ROCK, ItemID.RUNE_THROWNAXE,
+            ItemID.SHIP_TICKET);
     }
 
     static Map<Integer, Integer> endBank() {
@@ -97,6 +103,12 @@ final class CanonicalItems {
         result.put(ItemID.RING_OF_SHADOWS, 1_000); result.put(ItemID.PERFECTED_QUETZAL_WHISTLE, 1_000);
         result.remove(ItemID.ENHANCED_QUETZAL_WHISTLE);
         result.put(ItemID.COWBELL_AMULET_33104, 1_000);
+        // Items transports need: a shade key for the Shade Catacombs, a fire cape for Mor Ul Rek, a fishbowl
+        // helmet and diving apparatus for Murphy's underwater trips, boots of stone for Karuulm's hot floor
+        for (int id : new int[] {ItemID.BRONZE_KEY_RED, ItemID.FIRE_CAPE, ItemID.FISHBOWL_HELMET,
+                ItemID.DIVING_APPARATUS, ItemID.BOOTS_OF_STONE}) {
+            result.put(id, 1_000);
+        }
         return result;
     }
 
@@ -165,7 +177,10 @@ final class CanonicalItems {
             ItemID.AMULET_OF_THE_EYE, ItemID.RING_OF_SHADOWS_UNCHARGED, ItemID.BASIC_QUETZAL_WHISTLE,
             ItemID.ENHANCED_QUETZAL_WHISTLE, ItemID.PERFECTED_QUETZAL_WHISTLE, ItemID.PENDANT_OF_ATES,
             ItemID.BANKERS_BRIEFCASE, ItemID.GIANTSOUL_AMULET, ItemID.PERFECTED_QUETZAL_WHISTLEI,
-            ItemID.EVIL_EYE, ItemID.MAP_OF_ALACRITY, ItemID.SAPPHIRE_LANTERN_4702
+            ItemID.EVIL_EYE, ItemID.MAP_OF_ALACRITY, ItemID.SAPPHIRE_LANTERN_4702,
+            // The angler outfit for the minnow platform row boat, and the newer teleport tablets
+            ItemID.ANGLER_HAT, ItemID.ANGLER_TOP, ItemID.ANGLER_WADERS, ItemID.ANGLER_BOOTS,
+            ItemID.KOUREND_CASTLE_TELEPORT, ItemID.CIVITAS_ILLA_FORTIS_TELEPORT, ItemID.ALDARIN_TELEPORT
         };
         for (int id : extra) result.put(id, 1_000);
         result.put(ItemID.MAX_CAPE, 2_000);
