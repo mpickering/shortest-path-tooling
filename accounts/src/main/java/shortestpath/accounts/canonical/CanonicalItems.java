@@ -58,7 +58,7 @@ final class CanonicalItems {
     static Map<Integer, Integer> midBank() {
         return items(1_000,
             ItemID.FIRE_RUNE, ItemID.WATER_RUNE, ItemID.AIR_RUNE, ItemID.EARTH_RUNE, ItemID.NATURE_RUNE,
-            ItemID.LAW_RUNE, ItemID.DRAMEN_STAFF, ItemID.CROSSBOW, ItemID.ROPE, ItemID.MACHETE,
+            ItemID.LAW_RUNE, ItemID.COSMIC_RUNE, ItemID.DRAMEN_STAFF, ItemID.CROSSBOW, ItemID.ROPE, ItemID.MACHETE,
             ItemID.COINS_995, ItemID.BRONZE_PICKAXE, ItemID.BRONZE_AXE, ItemID.SHANTAY_PASS,
             ItemID.RING_OF_DUELING8, ItemID.GAMES_NECKLACE8, ItemID.ECTOPHIAL, ItemID.CAMULET,
             ItemID.VARROCK_TELEPORT, ItemID.LUMBRIDGE_TELEPORT, ItemID.FALADOR_TELEPORT,
