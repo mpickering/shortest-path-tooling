@@ -22,58 +22,71 @@ import net.runelite.api.gameval.VarbitID;
 public final class AccountCompiler {
     private AccountCompiler() { }
 
-    /** A quest's progress variable and its value once the quest is finished. */
-    private static final class QuestVariable {
-        final Quest quest;
-        final boolean varplayer;
-        final int id;
-        final int finished;
+    /**
+     * Values some quests' progress variables move on to after the quest ends, past the value the
+     * game counts as finished; routing checks some of them (Ardougne teleport: Plague City at 30,
+     * Watchtower teleport: Watchtower at 14). Every other quest's variable is set from
+     * {@link QuestVariables}.
+     */
+    private static final Map<Quest, Integer> AFTER_QUEST = Map.of(
+        Quest.PLAGUE_CITY, 30,
+        Quest.WATCHTOWER, 14,
+        Quest.MAKING_FRIENDS_WITH_MY_ARM, 207,
+        Quest.THE_LOST_TRIBE, 12);
 
-        QuestVariable(Quest quest, boolean varplayer, int id, int finished) {
+    /** A variable besides a quest's progress variable that finishing the quest sets. */
+    private static final class QuestReward {
+        final Quest quest;
+        final int varbit;
+        final int value;
+
+        QuestReward(Quest quest, int varbit, int value) {
             this.quest = quest;
-            this.varplayer = varplayer;
-            this.id = id;
-            this.finished = finished;
+            this.varbit = varbit;
+            this.value = value;
         }
     }
 
-    private static final List<QuestVariable> QUEST_VARIABLES = List.of(
-        // The sailing quests a mooring needs started; finished as the last value Quest Helper steps on
-        varbit(Quest.TROUBLED_TORTUGANS, VarbitID.TT, 42),
-        varbit(Quest.THE_RED_REEF, VarbitID.TRR, 40),
-        varbit(Quest.THE_FORSAKEN_TOWER, VarbitID.LOVAQUEST, 11),
-        varbit(Quest.THE_FORSAKEN_TOWER, VarbitID.LOVAQUEST_REWARD, 1),
-        varbit(Quest.MAKING_FRIENDS_WITH_MY_ARM, VarbitID.MY2ARM_STATUS, 207),
-        varbit(Quest.ZOGRE_FLESH_EATERS, VarbitID.THZFE_BLOCKING_BARRICADE, 1),
-        varbit(Quest.ZOGRE_FLESH_EATERS, VarbitID.ZOGRE, 14),
-        varbit(Quest.THE_DEPTHS_OF_DESPAIR, VarbitID.HOSIDIUSQUEST, 7),
-        varbit(Quest.THE_DEPTHS_OF_DESPAIR, VarbitID.HOSIDIUSQUEST_REWARD, 1),
-        varbit(Quest.DRAGON_SLAYER_I, VarbitID.DRAGONSLAYER_CRANDOR_FOUND_SECRET_DOOR, 1),
-        varbit(Quest.DARKNESS_OF_HALLOWVALE, VarbitID.MYQ3_MAIN_QUEST, 320),
-        varbit(Quest.MOUNTAIN_DAUGHTER, VarbitID.MDAUGHTER_QUEST_VAR, 70),
-        varbit(Quest.BETWEEN_A_ROCK, VarbitID.DWARFROCK_QUEST, 10),
-        varbit(Quest.THE_GOLEM, VarbitID.GOLEM_A, 10),
-        varbit(Quest.ICTHLARINS_LITTLE_HELPER, VarbitID.ICS_LITTLE_VAR, 26),
-        varbit(Quest.TEARS_OF_GUTHIX, VarbitID.TOG_JUNA_BOWL, 2),
-        varbit(Quest.WHILE_GUTHIX_SLEEPS, VarbitID.WGS, 900),
-        varbit(Quest.THE_LOST_TRIBE, VarbitID.LOST_TRIBE_QUEST, 12),
-        varbit(Quest.SWAN_SONG, VarbitID.SWANSONG, 200),
-        varbit(Quest.THE_FREMENNIK_ISLES, VarbitID.FRIS_QUEST, 340),
-        varbit(Quest.CLIENT_OF_KOUREND, VarbitID.VEOS_PROGRESS, 1),
-        varbit(Quest.THE_QUEEN_OF_THIEVES, VarbitID.PISCQUEST_REWARD, 1),
-        varbit(Quest.BENEATH_CURSED_SANDS, VarbitID.BCS, 108),
-        varplayer(Quest.LEGENDS_QUEST, VarPlayerID.LEGENDSQUEST, 75),
-        varplayer(Quest.SHILO_VILLAGE, VarPlayerID.ZOMBIEQUEEN, 15),
-        varplayer(Quest.WATERFALL_QUEST, VarPlayerID.WATERFALL_QUEST, 10),
-        varplayer(Quest.FISHING_CONTEST, VarPlayerID.FISHINGCOMPO, 5),
-        varplayer(Quest.TREE_GNOME_VILLAGE, VarPlayerID.TREEQUEST, 9),
-        varplayer(Quest.THE_GRAND_TREE, VarPlayerID.GRANDTREE, 160),
-        varplayer(Quest.PLAGUE_CITY, VarPlayerID.ELENAQUEST, 30),
-        varplayer(Quest.DRAGON_SLAYER_I, VarPlayerID.DRAGONQUEST, 10),
-        varplayer(Quest.WATCHTOWER, VarPlayerID.ITWATCHTOWER, 14),
-        varplayer(Quest.REGICIDE, VarPlayerID.REGICIDE_QUEST, 15),
-        varplayer(Quest.THRONE_OF_MISCELLANIA, VarPlayerID.MISC_QUEST, 100),
-        varplayer(Quest.MOURNINGS_END_PART_I, VarPlayerID.MOURNING_QUEST, 9));
+    private static final List<QuestReward> QUEST_REWARDS = List.of(
+        new QuestReward(Quest.THE_FORSAKEN_TOWER, VarbitID.LOVAQUEST_REWARD, 1),
+        new QuestReward(Quest.ZOGRE_FLESH_EATERS, VarbitID.THZFE_BLOCKING_BARRICADE, 1),
+        new QuestReward(Quest.THE_DEPTHS_OF_DESPAIR, VarbitID.HOSIDIUSQUEST_REWARD, 1),
+        new QuestReward(Quest.DRAGON_SLAYER_I, VarbitID.DRAGONSLAYER_CRANDOR_FOUND_SECRET_DOOR, 1),
+        new QuestReward(Quest.THE_QUEEN_OF_THIEVES, VarbitID.PISCQUEST_REWARD, 1),
+        // Each Desert Treasure II area's progress, at the value Quest Helper counts that boss's part finished.
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_STRANGLEWOOD, 56),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_SCAR, 50),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_GHORROCK, 70),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR, 48),
+        // The Lassar Undercity teleporters, each activated on the way to the Whisperer.
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_PALACE, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_PLAZA, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_CATHEDRAL, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_SCIENCE_NORTH, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_SCIENCE_SOUTH, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_RESIDENTIAL_WEST, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_RESIDENTIAL_EAST, 1),
+        // The three dragon heads lit to open the forge.
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_WEST, 1),
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_NORTH, 1),
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_EAST, 1),
+        new QuestReward(Quest.THE_FINAL_DAWN, VarbitID.VMQ4_LIFT_ACTIVATED, 1),
+        new QuestReward(Quest.THE_FINAL_DAWN, VarbitID.VMQ4_TEUMO_WIFE_BEER_GIVEN, 1));
+
+    /** Each region's easy, medium, hard and elite reward-claimed varbits (Karamja has no elite one). */
+    private static final Map<Diary, int[]> DIARY_REWARD_VARBITS = Map.ofEntries(
+        Map.entry(Diary.ARDOUGNE, new int[] {VarbitID.ARDOUGNE_EASY_REWARD, VarbitID.ARDOUGNE_MEDIUM_REWARD, VarbitID.ARDOUGNE_HARD_REWARD, VarbitID.ARDOUGNE_ELITE_REWARD}),
+        Map.entry(Diary.DESERT, new int[] {VarbitID.DESERT_EASY_REWARD, VarbitID.DESERT_MEDIUM_REWARD, VarbitID.DESERT_HARD_REWARD, VarbitID.DESERT_ELITE_REWARD}),
+        Map.entry(Diary.FALADOR, new int[] {VarbitID.FALADOR_EASY_REWARD, VarbitID.FALADOR_MEDIUM_REWARD, VarbitID.FALADOR_HARD_REWARD, VarbitID.FALADOR_ELITE_REWARD}),
+        Map.entry(Diary.FREMENNIK, new int[] {VarbitID.FREMENNIK_EASY_REWARD, VarbitID.FREMENNIK_MEDIUM_REWARD, VarbitID.FREMENNIK_HARD_REWARD, VarbitID.FREMENNIK_ELITE_REWARD}),
+        Map.entry(Diary.KANDARIN, new int[] {VarbitID.KANDARIN_EASY_REWARD, VarbitID.KANDARIN_MEDIUM_REWARD, VarbitID.KANDARIN_HARD_REWARD, VarbitID.KANDARIN_ELITE_REWARD}),
+        Map.entry(Diary.KARAMJA, new int[] {VarbitID.ATJUN_EASY_REWARD, VarbitID.ATJUN_MED_REWARD, VarbitID.ATJUN_HARD_REWARD, VarbitID.KARAMJA_ELITE_REWARD}),
+        Map.entry(Diary.KOUREND_KEBOS, new int[] {VarbitID.KOUREND_EASY_REWARD, VarbitID.KOUREND_MEDIUM_REWARD, VarbitID.KOUREND_HARD_REWARD, VarbitID.KOUREND_ELITE_REWARD}),
+        Map.entry(Diary.LUMBRIDGE_DRAYNOR, new int[] {VarbitID.LUMBRIDGE_EASY_REWARD, VarbitID.LUMBRIDGE_MEDIUM_REWARD, VarbitID.LUMBRIDGE_HARD_REWARD, VarbitID.LUMBRIDGE_ELITE_REWARD}),
+        Map.entry(Diary.MORYTANIA, new int[] {VarbitID.MORYTANIA_EASY_REWARD, VarbitID.MORYTANIA_MEDIUM_REWARD, VarbitID.MORYTANIA_HARD_REWARD, VarbitID.MORYTANIA_ELITE_REWARD}),
+        Map.entry(Diary.VARROCK, new int[] {VarbitID.VARROCK_EASY_REWARD, VarbitID.VARROCK_MEDIUM_REWARD, VarbitID.VARROCK_HARD_REWARD, VarbitID.VARROCK_ELITE_REWARD}),
+        Map.entry(Diary.WESTERN_PROVINCES, new int[] {VarbitID.WESTERN_EASY_REWARD, VarbitID.WESTERN_MEDIUM_REWARD, VarbitID.WESTERN_HARD_REWARD, VarbitID.WESTERN_ELITE_REWARD}),
+        Map.entry(Diary.WILDERNESS, new int[] {VarbitID.WILDERNESS_EASY_REWARD, VarbitID.WILDERNESS_MEDIUM_REWARD, VarbitID.WILDERNESS_HARD_REWARD, VarbitID.WILDERNESS_ELITE_REWARD}));
 
     /** Each region's easy, medium, hard and elite completion varbits. */
     private static final Map<Diary, int[]> DIARY_VARBITS = Map.ofEntries(
@@ -97,15 +110,26 @@ public final class AccountCompiler {
         Map<Integer, Integer> varbits = new LinkedHashMap<>();
         Map<Integer, Integer> varplayers = new LinkedHashMap<>();
 
-        for (QuestVariable variable : QUEST_VARIABLES) {
-            int value = account.questState(variable.quest) == QuestState.FINISHED ? variable.finished : 0;
+        for (Quest quest : Quest.values()) {
+            QuestVariables.Variable variable = QuestVariables.of(quest);
+            if (variable == null) {
+                continue;
+            }
+            int finished = Math.max(variable.finished, AFTER_QUEST.getOrDefault(quest, variable.finished));
+            int value = variable.value(account.questState(quest), finished);
             (variable.varplayer ? varplayers : varbits).put(variable.id, value);
+        }
+        for (QuestReward reward : QUEST_REWARDS) {
+            varbits.put(reward.varbit, account.questState(reward.quest) == QuestState.FINISHED ? reward.value : 0);
         }
         for (Diary diary : Diary.values()) {
             int[] tiers = DIARY_VARBITS.get(diary);
             int reached = account.diary(diary).ordinal();
+            int[] rewards = DIARY_REWARD_VARBITS.get(diary);
             for (int tier = 0; tier < tiers.length; tier++) {
+                // A completed tier's reward counts as claimed.
                 varbits.put(tiers[tier], reached > tier ? 1 : 0);
+                varbits.put(rewards[tier], reached > tier ? 1 : 0);
             }
         }
         int quetzalPlatforms = 0;
@@ -116,6 +140,8 @@ public final class AccountCompiler {
             boolean unlocked = account.unlocks().contains(unlock);
             if (unlock.kind == Unlock.Kind.VARPLAYER_BIT) {
                 quetzalPlatforms |= unlocked ? unlock.value : 0;
+            } else if (unlock.kind == Unlock.Kind.VARPLAYER) {
+                varplayers.put(unlock.id, unlocked ? unlock.value : 0);
             } else {
                 varbits.put(unlock.id, unlocked ? unlock.value : 0);
             }
@@ -161,13 +187,5 @@ public final class AccountCompiler {
         // Ready: used just over the cooldown ago, or at time 0 when the clock is the wall clock.
         return account.nowMinutes() == null ? 0
             : Math.toIntExact(account.nowMinutes() - MINIGAME_TELEPORT_READY_MINUTES_AGO);
-    }
-
-    private static QuestVariable varbit(Quest quest, int id, int finished) {
-        return new QuestVariable(quest, false, id, finished);
-    }
-
-    private static QuestVariable varplayer(Quest quest, int id, int finished) {
-        return new QuestVariable(quest, true, id, finished);
     }
 }

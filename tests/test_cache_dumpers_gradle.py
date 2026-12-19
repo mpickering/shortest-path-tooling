@@ -54,11 +54,17 @@ EXPECTED_TASKS = frozenset(
         "sailingWaterProbe",
         "animDurationDump",
         "transportCandidates",
+        "questVariableDump",
     }
 )
 
 # The exact -D keys each task emits — what the Java call sites read.
 EXPECTED_SYSPROPS = {
+    "questVariableDump": {
+        "quest.variables.dump",
+        "quest.variables.cacheDir",
+        "quest.variables.output",
+    },
     "bankTileDump": {
         "bankTiles.dump",
         "bankTiles.cacheDir",
@@ -239,7 +245,7 @@ def _specs() -> dict[str, dict[str, Any]]:
     return specs
 
 
-def test_all_19_task_names_in_spec() -> None:
+def test_all_20_task_names_in_spec() -> None:
     assert frozenset(_specs()) == EXPECTED_TASKS
 
 

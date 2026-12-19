@@ -152,6 +152,18 @@ public class ProfilesTest {
         assertTrue(compiled.getSettings().useFairyRings());
     }
 
+    @Test
+    public void maxedCanTakeTheLightCreatureIntoTheChasm() {
+        // A finished While Guthix Sleeps and a banked sapphire lantern open the Light creature
+        // into the Chasm of Tears. Routes there prefer the master scroll book's teleport, so this
+        // checks the transport itself rather than a route.
+        int creature = WorldPointUtil.packWorldPoint(3227, 9526, 2);
+        int chasm = WorldPointUtil.packWorldPoint(4075, 4601, 0);
+        Transport[] here = canonical("maxed").getConfig().getTransportsPacked(BankVisitState.BANKED).get(creature);
+        assertNotNull(here);
+        assertTrue(Arrays.stream(here).anyMatch(transport -> transport.getDestination() == chasm));
+    }
+
     private static Set<TransportType> usableItemTypes(boolean itemsEnabled, boolean tabletsEnabled) {
         PluginSettings settings = new PluginSettings();
         settings.setUseTeleportationItems(TeleportationItem.INVENTORY);

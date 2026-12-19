@@ -2,6 +2,7 @@ package shortestpath.accounts;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import java.util.List;
@@ -24,10 +25,61 @@ public class AccountCompilerTest {
             .quest(Quest.THE_GRAND_TREE, QuestState.IN_PROGRESS));
         assertEquals(1, state.varbits().get(VarbitID.DRAGONSLAYER_CRANDOR_FOUND_SECRET_DOOR).intValue());
         assertEquals(10, state.varplayers().get(VarPlayerID.DRAGONQUEST).intValue());
-        assertEquals(0, state.varplayers().get(VarPlayerID.GRANDTREE).intValue());
+        assertEquals(1, state.varplayers().get(VarPlayerID.GRANDTREE).intValue());
         assertEquals(QuestState.IN_PROGRESS, state.questState(Quest.THE_GRAND_TREE));
         assertEquals(900, compile(Account.builder().quest(Quest.WHILE_GUTHIX_SLEEPS, QuestState.FINISHED))
             .varbits().get(VarbitID.WGS).intValue());
+    }
+
+    @Test
+    public void everyQuestHasAProgressVariable() {
+        for (Quest quest : Quest.values()) {
+            assertNotNull(quest.name(), QuestVariables.of(quest));
+        }
+    }
+
+    @Test
+    public void questVariablesComeFromTheCacheTable() {
+        ClientState finished = compile(Account.builder().defaultQuestState(QuestState.FINISHED));
+        assertEquals(2, finished.varplayers().get(VarPlayerID.COOKQUEST).intValue());
+        assertEquals(110, finished.varbits().get(VarbitID.DWARFROCK_QUEST).intValue());
+        assertEquals(44, finished.varbits().get(VarbitID.TT).intValue());
+        // Past the finished value (29), where the Ardougne teleport checks it.
+        assertEquals(30, finished.varplayers().get(VarPlayerID.ELENAQUEST).intValue());
+
+        ClientState notStarted = compile(Account.builder());
+        assertEquals(0, notStarted.varplayers().get(VarPlayerID.COOKQUEST).intValue());
+        // Tai Bwo Wannai Trio is not started at 2, not 0.
+        assertEquals(2, notStarted.varplayers().get(320).intValue());
+        assertEquals(3, compile(Account.builder().quest(Quest.TAI_BWO_WANNAI_TRIO, QuestState.IN_PROGRESS))
+            .varplayers().get(320).intValue());
+        // Cook's Assistant finishes at 2, so in progress is 1.
+        assertEquals(1, compile(Account.builder().quest(Quest.COOKS_ASSISTANT, QuestState.IN_PROGRESS))
+            .varplayers().get(VarPlayerID.COOKQUEST).intValue());
+    }
+
+    @Test
+    public void finishedQuestsSetTheirLastingRewards() {
+        ClientState done = compile(Account.builder()
+            .quest(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, QuestState.FINISHED));
+        assertEquals(50, done.varbits().get(VarbitID.DT2_SCAR).intValue());
+        assertEquals(56, done.varbits().get(VarbitID.DT2_STRANGLEWOOD).intValue());
+        assertEquals(1, done.varbits().get(VarbitID.DT2_LASSAR_TELEPORTER_PALACE).intValue());
+        assertEquals(0, compile(Account.builder()).varbits().get(VarbitID.DT2_SCAR).intValue());
+    }
+
+    @Test
+    public void aCompletedDiaryTiersRewardIsClaimed() {
+        ClientState state = compile(Account.builder().diary(Diary.KARAMJA, Diary.Tier.MEDIUM));
+        assertEquals(1, state.varbits().get(VarbitID.ATJUN_MED_REWARD).intValue());
+        assertEquals(0, state.varbits().get(VarbitID.ATJUN_HARD_REWARD).intValue());
+    }
+
+    @Test
+    public void aVarplayerUnlockSetsItsValue() {
+        assertEquals(2000, compile(Account.builder().unlock(Unlock.COLOSSEUM_GLORY_2000))
+            .varplayers().get(VarPlayerID.COLOSSEUM_GLORY).intValue());
+        assertEquals(0, compile(Account.builder()).varplayers().get(VarPlayerID.COLOSSEUM_GLORY).intValue());
     }
 
     @Test

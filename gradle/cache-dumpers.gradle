@@ -82,6 +82,32 @@ def cacheDumperSpecs = [
         sysPropKeys: [cacheDir: 'sailing.amenity.cacheDir',
                       xtea: 'sailing.amenity.xteaPath'],
     ],
+    // Dumps every quest's progress variable (varp or varbit), not-started
+    // and finished values for accounts' quest-variables.tsv, which
+    // AccountCompiler uses to set each quest's variable from its state.
+    //
+    // Usage:
+    //   ./gradlew questVariableDump -PquestVariableCacheDir=$PWD/cache
+    //   cp build/quest-variables.tsv accounts/src/main/resources/shortestpath/accounts/
+    [
+        name: 'questVariableDump',
+        description: 'Dumps every quest\'s progress variable from an OSRS cache to a TSV. ' +
+                'Required: -PquestVariableCacheDir=<cache dir>. ' +
+                'Optional: -PquestVariableOutput=<tsv path>.',
+        testClass: 'shortestpath/dump/QuestVariableDumperTest.class',
+        cachePrefix: 'questVariable',
+        outputProp: 'questVariableOutput',
+        outputDefault: 'quest-variables.tsv',
+        sysProps: ['quest.variables.dump': 'true'],
+        sysPropKeys: [cacheDir: 'quest.variables.cacheDir',
+                      output: 'quest.variables.output'],
+        hint: { String out, String dflt ->
+            logger.lifecycle("")
+            logger.lifecycle("Quest variables written to ${out}")
+            logger.lifecycle("Update the accounts copy with:")
+            logger.lifecycle("  cp ${out} accounts/src/main/resources/shortestpath/accounts/quest-variables.tsv")
+        },
+    ],
     // Probes how sailing water tiles are represented in the cache:
     // tileSetting/overlay/underlay signatures per region, SailingSea
     // DBTable centres, and objects placed on ocean tiles. Decides
