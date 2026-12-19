@@ -78,9 +78,9 @@ final class CanonicalItems {
             ItemID.ETERNAL_TELEPORT_CRYSTAL, ItemID.BOOK_OF_THE_DEAD, ItemID.ENHANCED_QUETZAL_WHISTLE,
             ItemID.PENDANT_OF_ATES, ItemID.SAILORS_AMULET,
             // Items transports need: a spade, logs, a raw chicken for the Chicken Shrine, a diamond for Zanaris'
-            // magic doors, a pet rock and rune thrownaxe for Waterbirth's doors, a ship ticket for Captain Shanks
+            // magic doors, a pet rock and rune thrownaxe for Waterbirth's doors, a ship ticket for Captain Shanks, a rake for the tar swamp's vines
             ItemID.SPADE, ItemID.LOGS, ItemID.RAW_CHICKEN, ItemID.DIAMOND, ItemID.PET_ROCK, ItemID.RUNE_THROWNAXE,
-            ItemID.SHIP_TICKET);
+            ItemID.SHIP_TICKET, ItemID.RAKE);
     }
 
     static Map<Integer, Integer> endBank() {
