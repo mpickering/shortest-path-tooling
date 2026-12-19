@@ -52,7 +52,41 @@ public final class AccountCompiler {
         new QuestReward(Quest.ZOGRE_FLESH_EATERS, VarbitID.THZFE_BLOCKING_BARRICADE, 1),
         new QuestReward(Quest.THE_DEPTHS_OF_DESPAIR, VarbitID.HOSIDIUSQUEST_REWARD, 1),
         new QuestReward(Quest.DRAGON_SLAYER_I, VarbitID.DRAGONSLAYER_CRANDOR_FOUND_SECRET_DOOR, 1),
-        new QuestReward(Quest.THE_QUEEN_OF_THIEVES, VarbitID.PISCQUEST_REWARD, 1));
+        new QuestReward(Quest.THE_QUEEN_OF_THIEVES, VarbitID.PISCQUEST_REWARD, 1),
+        // Each Desert Treasure II area's progress, at the value Quest Helper counts that boss's part finished.
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_STRANGLEWOOD, 56),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_SCAR, 50),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_GHORROCK, 70),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR, 48),
+        // The Lassar Undercity teleporters, each activated on the way to the Whisperer.
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_PALACE, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_PLAZA, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_CATHEDRAL, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_SCIENCE_NORTH, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_SCIENCE_SOUTH, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_RESIDENTIAL_WEST, 1),
+        new QuestReward(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, VarbitID.DT2_LASSAR_TELEPORTER_RESIDENTIAL_EAST, 1),
+        // The three dragon heads lit to open the forge.
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_WEST, 1),
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_NORTH, 1),
+        new QuestReward(Quest.DRAGON_SLAYER_II, VarbitID.DS2_DRAGON_HEAD_EAST, 1),
+        new QuestReward(Quest.THE_FINAL_DAWN, VarbitID.VMQ4_LIFT_ACTIVATED, 1),
+        new QuestReward(Quest.THE_FINAL_DAWN, VarbitID.VMQ4_TEUMO_WIFE_BEER_GIVEN, 1));
+
+    /** Each region's easy, medium, hard and elite reward-claimed varbits (Karamja has no elite one). */
+    private static final Map<Diary, int[]> DIARY_REWARD_VARBITS = Map.ofEntries(
+        Map.entry(Diary.ARDOUGNE, new int[] {VarbitID.ARDOUGNE_EASY_REWARD, VarbitID.ARDOUGNE_MEDIUM_REWARD, VarbitID.ARDOUGNE_HARD_REWARD, VarbitID.ARDOUGNE_ELITE_REWARD}),
+        Map.entry(Diary.DESERT, new int[] {VarbitID.DESERT_EASY_REWARD, VarbitID.DESERT_MEDIUM_REWARD, VarbitID.DESERT_HARD_REWARD, VarbitID.DESERT_ELITE_REWARD}),
+        Map.entry(Diary.FALADOR, new int[] {VarbitID.FALADOR_EASY_REWARD, VarbitID.FALADOR_MEDIUM_REWARD, VarbitID.FALADOR_HARD_REWARD, VarbitID.FALADOR_ELITE_REWARD}),
+        Map.entry(Diary.FREMENNIK, new int[] {VarbitID.FREMENNIK_EASY_REWARD, VarbitID.FREMENNIK_MEDIUM_REWARD, VarbitID.FREMENNIK_HARD_REWARD, VarbitID.FREMENNIK_ELITE_REWARD}),
+        Map.entry(Diary.KANDARIN, new int[] {VarbitID.KANDARIN_EASY_REWARD, VarbitID.KANDARIN_MEDIUM_REWARD, VarbitID.KANDARIN_HARD_REWARD, VarbitID.KANDARIN_ELITE_REWARD}),
+        Map.entry(Diary.KARAMJA, new int[] {VarbitID.ATJUN_EASY_REWARD, VarbitID.ATJUN_MED_REWARD, VarbitID.ATJUN_HARD_REWARD, VarbitID.KARAMJA_ELITE_REWARD}),
+        Map.entry(Diary.KOUREND_KEBOS, new int[] {VarbitID.KOUREND_EASY_REWARD, VarbitID.KOUREND_MEDIUM_REWARD, VarbitID.KOUREND_HARD_REWARD, VarbitID.KOUREND_ELITE_REWARD}),
+        Map.entry(Diary.LUMBRIDGE_DRAYNOR, new int[] {VarbitID.LUMBRIDGE_EASY_REWARD, VarbitID.LUMBRIDGE_MEDIUM_REWARD, VarbitID.LUMBRIDGE_HARD_REWARD, VarbitID.LUMBRIDGE_ELITE_REWARD}),
+        Map.entry(Diary.MORYTANIA, new int[] {VarbitID.MORYTANIA_EASY_REWARD, VarbitID.MORYTANIA_MEDIUM_REWARD, VarbitID.MORYTANIA_HARD_REWARD, VarbitID.MORYTANIA_ELITE_REWARD}),
+        Map.entry(Diary.VARROCK, new int[] {VarbitID.VARROCK_EASY_REWARD, VarbitID.VARROCK_MEDIUM_REWARD, VarbitID.VARROCK_HARD_REWARD, VarbitID.VARROCK_ELITE_REWARD}),
+        Map.entry(Diary.WESTERN_PROVINCES, new int[] {VarbitID.WESTERN_EASY_REWARD, VarbitID.WESTERN_MEDIUM_REWARD, VarbitID.WESTERN_HARD_REWARD, VarbitID.WESTERN_ELITE_REWARD}),
+        Map.entry(Diary.WILDERNESS, new int[] {VarbitID.WILDERNESS_EASY_REWARD, VarbitID.WILDERNESS_MEDIUM_REWARD, VarbitID.WILDERNESS_HARD_REWARD, VarbitID.WILDERNESS_ELITE_REWARD}));
 
     /** Each region's easy, medium, hard and elite completion varbits. */
     private static final Map<Diary, int[]> DIARY_VARBITS = Map.ofEntries(
@@ -91,8 +125,11 @@ public final class AccountCompiler {
         for (Diary diary : Diary.values()) {
             int[] tiers = DIARY_VARBITS.get(diary);
             int reached = account.diary(diary).ordinal();
+            int[] rewards = DIARY_REWARD_VARBITS.get(diary);
             for (int tier = 0; tier < tiers.length; tier++) {
+                // A completed tier's reward counts as claimed.
                 varbits.put(tiers[tier], reached > tier ? 1 : 0);
+                varbits.put(rewards[tier], reached > tier ? 1 : 0);
             }
         }
         int quetzalPlatforms = 0;
@@ -103,6 +140,8 @@ public final class AccountCompiler {
             boolean unlocked = account.unlocks().contains(unlock);
             if (unlock.kind == Unlock.Kind.VARPLAYER_BIT) {
                 quetzalPlatforms |= unlocked ? unlock.value : 0;
+            } else if (unlock.kind == Unlock.Kind.VARPLAYER) {
+                varplayers.put(unlock.id, unlocked ? unlock.value : 0);
             } else {
                 varbits.put(unlock.id, unlocked ? unlock.value : 0);
             }

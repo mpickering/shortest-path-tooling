@@ -59,6 +59,30 @@ public class AccountCompilerTest {
     }
 
     @Test
+    public void finishedQuestsSetTheirLastingRewards() {
+        ClientState done = compile(Account.builder()
+            .quest(Quest.DESERT_TREASURE_II__THE_FALLEN_EMPIRE, QuestState.FINISHED));
+        assertEquals(50, done.varbits().get(VarbitID.DT2_SCAR).intValue());
+        assertEquals(56, done.varbits().get(VarbitID.DT2_STRANGLEWOOD).intValue());
+        assertEquals(1, done.varbits().get(VarbitID.DT2_LASSAR_TELEPORTER_PALACE).intValue());
+        assertEquals(0, compile(Account.builder()).varbits().get(VarbitID.DT2_SCAR).intValue());
+    }
+
+    @Test
+    public void aCompletedDiaryTiersRewardIsClaimed() {
+        ClientState state = compile(Account.builder().diary(Diary.KARAMJA, Diary.Tier.MEDIUM));
+        assertEquals(1, state.varbits().get(VarbitID.ATJUN_MED_REWARD).intValue());
+        assertEquals(0, state.varbits().get(VarbitID.ATJUN_HARD_REWARD).intValue());
+    }
+
+    @Test
+    public void aVarplayerUnlockSetsItsValue() {
+        assertEquals(2000, compile(Account.builder().unlock(Unlock.COLOSSEUM_GLORY_2000))
+            .varplayers().get(VarPlayerID.COLOSSEUM_GLORY).intValue());
+        assertEquals(0, compile(Account.builder()).varplayers().get(VarPlayerID.COLOSSEUM_GLORY).intValue());
+    }
+
+    @Test
     public void aDiaryTierImpliesTheTiersBelowIt() {
         ClientState state = compile(Account.builder().diary(Diary.ARDOUGNE, Diary.Tier.MEDIUM));
         assertEquals(1, state.varbits().get(VarbitID.ARDOUGNE_DIARY_EASY_COMPLETE).intValue());
