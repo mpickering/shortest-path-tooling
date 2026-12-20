@@ -970,6 +970,14 @@ public class CollisionMapDumper
 		LASSAR_UNDERCITY_DOOR_48266(48266, 2669, 6433, 0),
 		LASSAR_UNDERCITY_DOOR_48267(48267, 2669, 6432, 0),
 
+		// The doors of the Slepe building over the Sisterhood Sanctuary trapdoor
+		// are closed in game. The cache stores them one plane up (bridge tiles);
+		// in game they sit on plane 0.
+		SLEPE_SANCTUARY_SOUTH_DOOR_37938(37938, 3725, 3350, 1),
+		SLEPE_SANCTUARY_SOUTH_DOOR_37937(37937, 3726, 3350, 1),
+		SLEPE_SANCTUARY_NORTH_DOOR_37937(37937, 3723, 3367, 1),
+		SLEPE_SANCTUARY_NORTH_DOOR_37938(37938, 3724, 3367, 1),
+
 		CELL_DOOR_9562(9562),
 
 		// The guild's bank room door (10045 at 3144 3452) is an ordinary door: anyone inside the
