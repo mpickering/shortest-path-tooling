@@ -134,6 +134,7 @@ land in the Gradle log — usable when the Var Inspector panel can't copy.
 | `scripts/rebuild_bank_tsv.py` | Merge `bankTileDump` output into submodule `destinations/game_features/bank.tsv`. |
 | `scripts/compare_collision_maps.py` | Edge-flag diff between two `collision-map.zip` artifacts. |
 | `scripts/collision_zip.py` | Shared reader library for `collision-map.zip` (imported by other scripts). |
+| `scripts/transport_lookup.py` | Compact lookups of plugin transport rows (near a tile, in a box or walking area, by object ID or text) and item groups. |
 | `scripts/analyse_dashboard_runs.py` | Compare two sets of dashboard `report.json` files, per-route deltas. |
 | `scripts/import_issues.py` | Sync upstream Skretzo/shortest-path issues/PRs into local datasets. |
 | `scripts/benchmark_smoke.py` | Runs `benchmark` as collisionlab/osrs-benchmarks does and checks its output (in CI). Changing its arguments or output means updating osrs-benchmarks too. |

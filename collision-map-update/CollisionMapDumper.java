@@ -978,6 +978,13 @@ public class CollisionMapDumper
 		SLEPE_SANCTUARY_NORTH_DOOR_37937(37937, 3723, 3367, 1),
 		SLEPE_SANCTUARY_NORTH_DOOR_37938(37938, 3724, 3367, 1),
 
+		// The Shaman Caves gates are locked: one needs a lockpick and 50 Thieving, the
+		// other 50 Strength. The plugin crosses them with transports.
+		SHAMAN_CAVES_LOCKPICK_GATE_2913(2913, 2809, 9332, 0),
+		SHAMAN_CAVES_LOCKPICK_GATE_2912(2912, 2810, 9332, 0),
+		SHAMAN_CAVES_STRENGTH_GATE_2923(2923, 2809, 9314, 0),
+		SHAMAN_CAVES_STRENGTH_GATE_2922(2922, 2810, 9314, 0),
+
 		CELL_DOOR_9562(9562),
 
 		// The guild's bank room door (10045 at 3144 3452) is an ordinary door: anyone inside the
