@@ -938,6 +938,10 @@ public class CollisionMapDumper
 		APE_ATOLL_JAIL_DOOR_4800(4800),
 		APE_ATOLL_JAIL_DOOR_4801(4801),
 
+		// The monkey skull room under the Ape Atoll temple is locked until the hard Western
+		// Provinces diary is done. The plugin crosses the door with transports.
+		APE_ATOLL_MONKEY_SKULL_DOOR_14974(14974, 2777, 9195, 0),
+
 		ARDOUGNE_BASEMENT_CELL_DOOR_35795(35795),
 
 		// Locked Ardougne crossings are handled by transport requirements.
