@@ -120,7 +120,7 @@ final class SeaFlagsBuilder
 	// Sets the kind's fits and wide bits in numbers; the count of tiles it fits on
 	private int addFits(SailingVessel.Kind kind, int[] numbers)
 	{
-		BoatHull hull = BoatHull.of(SailingVessel.of(kind, BoatSpeed.FASTEST));
+		BoatHull hull = new BoatHull(SailingVessel.of(kind, BoatSpeed.FASTEST));
 		// The hull is taken larger all round, as BoatHull takes it
 		double reach = kind.reach() + BoatHull.MARGIN / (double) Perspective.LOCAL_TILE_SIZE;
 		int fits = 1 << (SeaFlags.FITS_SHIFT + kind.ordinal()), wide = 1 << (SeaFlags.WIDE_SHIFT + kind.ordinal()), count = 0;
@@ -135,7 +135,6 @@ final class SeaFlagsBuilder
 			numbers[i] |= fits;
 			count++;
 		}
-		hull.release();
 		return count;
 	}
 
@@ -207,7 +206,7 @@ final class SeaFlagsBuilder
 	private boolean[] sailedTo(SeaFlags flags, SailingVessel vessel, List<Integer> berths)
 	{
 		SailingMoves moves = vessel.moves().withSlow();
-		BoatHull hull = BoatHull.of(vessel);
+		BoatHull hull = new BoatHull(vessel);
 		boolean[] reached = new boolean[width * height];
 		int[] queue = new int[width * height];
 		int head = 0, tail = 0;
@@ -230,7 +229,6 @@ final class SeaFlagsBuilder
 				queue[tail++] = j;
 			}
 		}
-		hull.release();
 		return reached;
 	}
 

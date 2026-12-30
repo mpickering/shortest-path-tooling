@@ -7,14 +7,14 @@ import shortestpath.ShortestPathConfig;
 import shortestpath.settings.PreferredBank;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
-import shortestpath.settings.KeyedValues;
+import shortestpath.settings.Settings;
 import shortestpath.accounts.Poh;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.poh.PohMountedItem;
 
 /**
- * The plugin settings a route is planned with: a mutable {@link ShortestPathConfig} and
- * {@link KeyedValues} source for hidden routing keys. Every
+ * The plugin settings a route is planned with: a mutable {@link ShortestPathConfig} that also
+ * holds the hidden routing keys; {@link #view()} is what the plugin reads. Every
  * {@link Profiles profile} starts from one, and scenarios override it with
  * {@code .settings(s -> s.setUseFairyRings(true))}.
  * <p>
@@ -40,7 +40,7 @@ import shortestpath.poh.PohMountedItem;
  *       blocked by a threshold)</li>
  * </ul>
  */
-public class PluginSettings implements ShortestPathConfig, KeyedValues {
+public class PluginSettings implements ShortestPathConfig {
 
     // -------------------------------------------------------------------------
     // Transport toggles
@@ -145,7 +145,12 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     private boolean unlockDragontoothPassage = false;
     private boolean unlockBalloonLogBasket = false;
 
-    @Override
+    /** These settings as the plugin's read-only service: a key this class does not hold reads its default. */
+    public Settings view() {
+        return new Settings(null, key -> value(key.getKey()));
+    }
+
+    /** The value of a config key, or null when this class does not hold it. */
     public Object value(String keyName) {
         switch (keyName) {
             case "avoidWilderness": return avoidWilderness;

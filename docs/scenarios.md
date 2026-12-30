@@ -87,7 +87,7 @@ Names must be unique within a suite; reports, expected lengths and the issue sto
 they interact with transport gating in a way that is easy to miss:
 
 - Transport TSVs under `transports/` carry separate `Varbits` and `VarPlayers` requirement columns,
-  evaluated by `varbitChecks`/`varPlayerChecks` in `PathfinderConfig`.
+  evaluated by `varChecks` in `PathfinderConfig`, once per kind.
 - The dashboard presets **bypass both checks by default** (`bypassVarbitChecks`/`bypassVarPlayerChecks`
   are `true` in `PluginSettings`), so an overridden id only gates a transport when the
   scenario also calls `s.setBypassVarbitChecks(false)` or `s.setBypassVarPlayerChecks(false)`. The

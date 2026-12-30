@@ -16,7 +16,8 @@ import shortestpath.pathfinder.SplitFlagMap;
  * Identity harness for the A* routing data: prints a SHA-256 over every field of the
  * {@code RoutingStatic} that the plugin checkout's {@link AStarRoutingStaticProvider} builds from the
  * committed collision map, transports and banks. Two plugin trees that print the same digest route
- * identically; run it against each tree with {@code -PshortestPathDir}.
+ * identically; run it against each tree with {@code -PshortestPathDir}. A change to the fields of the
+ * routing classes changes the digest as well, even when the data is the same.
  *
  * <p>Encoding: null is one zero byte. Arrays write their length as a little-endian int, then
  * {@code int[]} and {@code char[]} elements as little-endian ints, {@code byte[]} raw,

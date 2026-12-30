@@ -1,12 +1,15 @@
 package shortestpath.profiles;
 
 import net.runelite.api.Client;
+import net.runelite.api.gameval.InventoryID;
 import shortestpath.accounts.Account;
 import shortestpath.accounts.AccountCompiler;
 import shortestpath.accounts.ClientState;
 import shortestpath.accounts.HeadlessClient;
 import shortestpath.accounts.Unlock;
 import shortestpath.items.ItemStateService;
+import shortestpath.spirittree.PlantedTrees;
+import shortestpath.spirittree.SpiritTreeService;
 import shortestpath.settings.RespawnPoint;
 
 /** An account and plugin settings compiled into a refreshed pathfinder config. */
@@ -35,9 +38,11 @@ public final class CompiledAccount {
         AccountPathfinderConfig config = new AccountPathfinderConfig(client, settings, state);
         ItemStateService itemState = new ItemStateService(null, null);
         config.setItemStateService(itemState);
-        itemState.noteBankContainer(HeadlessClient.container(state.bank()));
+        itemState.onContainerChanged(InventoryID.BANK, HeadlessClient.container(state.bank()));
         if (state.plantedSpiritTrees() != null) {
-            config.getSpiritTrees().setAvailableSpiritTreesForTest(state.plantedSpiritTrees());
+            SpiritTreeService trees = new SpiritTreeService(null, null, null, null);
+            PlantedTrees.set(trees, state.plantedSpiritTrees());
+            config.setSpiritTreeService(trees);
         }
         config.refresh();
         return new CompiledAccount(config, client, settings, itemState);

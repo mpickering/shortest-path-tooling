@@ -19,6 +19,7 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.profiles.PluginSettings;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /**
  * Config-surface parity lint between {@link ShortestPathConfig} and the dashboard
@@ -164,12 +165,12 @@ public class ConfigParityTest {
                 continue;
             }
             PluginSettings twin = new PluginSettings();
-            assertEquals(key, getter.invoke(twin), Settings.wrap(twin).configured(key));
+            assertEquals(key, getter.invoke(twin), twin.view().configured(key));
             Object sample = sampleValue(getter, getter.invoke(twin), getter.invoke(twin));
             if (sample != null) {
                 PluginSettings.class.getDeclaredMethod(setterName(getter.getName()), getter.getReturnType())
                     .invoke(twin, sample);
-                assertEquals(key, sample, Settings.wrap(twin).configured(key));
+                assertEquals(key, sample, twin.view().configured(key));
             }
         }
     }
@@ -281,7 +282,7 @@ public class ConfigParityTest {
                 failures.add(m.getName() + ": keyName " + keyName(m) + " has no ConfigKey row");
                 continue;
             }
-            Settings wire = Settings.wrap(new TestShortestPathConfig());
+            Settings wire = TestSettings.wrap(new TestShortestPathConfig());
             wire.applyOverrides(Map.of(keyName(m), wireForm(expected)));
             Object wireValue = wire.get(row);
             Method setter;
@@ -303,7 +304,7 @@ public class ConfigParityTest {
         // costQuetzalWhistle is a hidden key, so the loop above does not reach it: a
         // payload for it sets the whistle's own differential cost, which the twin's
         // setter must reproduce.
-        Settings whistleWire = Settings.wrap(new TestShortestPathConfig());
+        Settings whistleWire = TestSettings.wrap(new TestShortestPathConfig());
         whistleWire.applyOverrides(Map.of("costQuetzalWhistle", 7));
         PluginSettings whistleTwin = new PluginSettings();
         whistleTwin.setCostQuetzalWhistle(7);

@@ -22,6 +22,7 @@ import shortestpath.pathfinder.AStarPathfinder;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.RoutingStatic;
+import shortestpath.pathfinder.astar.RoutingStaticCounts;
 import shortestpath.profiles.CompiledAccount;
 import shortestpath.scenarios.Observation;
 import shortestpath.scenarios.Scenario;
@@ -227,7 +228,7 @@ public final class BenchmarkMain {
 
     /**
      * The routing world this run searched: the plugin's transports, and for A* the size of its static
-     * routing data (walkable search tiles, sites, routing components, crossings, sparse graph).
+     * routing data (walkable search tiles, sites, routing components, crossings).
      */
     static JsonObject world(RoutingStatic routing) {
         JsonObject world = new JsonObject();
@@ -249,12 +250,7 @@ public final class BenchmarkMain {
             world.addProperty("search_tiles", routing.searchTileCount());
             world.addProperty("sites", routing.siteCount());
             world.addProperty("routing_components", routing.routingComponentCount());
-            world.addProperty("reachable_banks", routing.reachableBankCount());
-            world.addProperty("crossings", routing.crossingCount());
-            world.addProperty("sparse_vertices", routing.sparseVertexCount());
-            world.addProperty("sparse_original_vertices", routing.sparseOriginalCount());
-            world.addProperty("sparse_steiner_vertices", routing.sparseSteinerCount());
-            world.addProperty("sparse_edges", routing.sparseAdjacencyCount());
+            world.addProperty("crossings", RoutingStaticCounts.crossings(routing));
         }
         return world;
     }

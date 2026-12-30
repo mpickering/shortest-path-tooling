@@ -321,7 +321,7 @@ public class PathfinderDashboardReportWriter {
      *
      * <p>The parser builds the requirement's {@code itemIds} array by concatenating each
      * {@link ItemVariations#getIds()} of every OR-alternative in declaration order (see
-     * {@link shortestpath.transport.parser.ItemRequirementParser}). This method reverses that:
+     * {@link shortestpath.transport.parser.Tsv}). This method reverses that:
      * it walks the array left-to-right, matching the longest prefix against a variation's full
      * id list, so {@code WATER_RUNE=2} renders with a primary label of "2× Water rune" rather
      * than a confusing "Water rune or Air rune or Earth rune or Fire rune" (combo runes like
@@ -334,8 +334,9 @@ public class PathfinderDashboardReportWriter {
      * {@link net.runelite.api.gameval.ItemID} constant's humanised name with no equivalents.
      */
     private static PathfinderDashboardModels.Pickup formatItemRequirement(ItemRequirement req) {
-        int[] ids = req.getItemIds();
-        if (ids == null || ids.length == 0) {
+        int[] ids = req.getBranches().stream().filter(b -> b.getItemIds() != null)
+            .flatMapToInt(b -> java.util.Arrays.stream(b.getItemIds())).toArray();
+        if (ids.length == 0) {
             return null;
         }
         LinkedHashSet<String> primaries = new LinkedHashSet<>();
@@ -355,7 +356,7 @@ public class PathfinderDashboardReportWriter {
         // Don't list the primary label(s) as their own equivalents.
         primaries.forEach(equivalents::remove);
         String joined = String.join(" or ", primaries);
-        int qty = req.getQuantity();
+        int qty = req.getBranches().stream().mapToInt(b -> b.getQuantity()).max().getAsInt();
         String label = qty > 1 ? (qty + "× " + joined) : joined;
         return pickup(label, new ArrayList<>(equivalents));
     }

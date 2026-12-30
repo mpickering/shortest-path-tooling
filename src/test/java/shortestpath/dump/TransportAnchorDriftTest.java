@@ -20,7 +20,6 @@ import net.runelite.cache.util.XteaKeyManager;
 import org.junit.Assume;
 import org.junit.Test;
 import shortestpath.poh.PohService;
-import shortestpath.transport.parser.TransportRecord;
 
 /**
  * Compares every committed transport row's {@code menuOption menuTarget objectID}
@@ -269,9 +268,9 @@ public class TransportAnchorDriftTest {
             int objectInfoCol = -1;
             int originCol = -1;
             for (int i = 0; i < cols.length; i++) {
-                if (cols[i].trim().equals(TransportRecord.Fields.OBJECT_INFO)) {
+                if (cols[i].trim().equals("menuOption menuTarget objectID")) {
                     objectInfoCol = i;
-                } else if (cols[i].trim().equals(TransportRecord.Fields.ORIGIN)) {
+                } else if (cols[i].trim().equals("Origin")) {
                     originCol = i;
                 }
             }

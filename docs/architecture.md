@@ -39,9 +39,8 @@ follows the same rules:
   `PathfinderConfig` stays `new`-able for `TestPathfinderConfig`.
 - Every service and published fact has a producer thread and a consumer
   thread (client / worker / render), shown on the diagram below.
-  Requirement gates read player state only through `PlayerStateSource`;
-  its `ClientPlayerStateSource` implementation throws when called off the
-  client thread. Producers that own a fact (items, spirit trees, sailing,
+  Requirement gates read player state only through `PlayerStateSource`,
+  which throws when called off the client thread. Producers that own a fact (items, spirit trees, sailing,
   widgets) read `Client` themselves, on the client thread.
 
 ### Rejected alternatives
@@ -98,7 +97,7 @@ tooling harness. Run it alone from `shortest-path/` with
   table) — `@Inject`-annotated fields are exempt;
 - a leaf-package census — a new `shortestpath/*` directory fails until it
   is enrolled in `LEAF_PACKAGES`;
-- a frozen census of leaf-to-leaf import edges (59 today), each with a
+- a frozen census of leaf-to-leaf import edges (53 today), each with a
   written justification — the designed seams such as `overlay → scheduler`
   render-state reads and the `pathfinder → items` projection. A new
   sideways edge fails the build, and so does a stale entry.
@@ -194,9 +193,9 @@ flowchart TD
 
     subgraph Present["Presentation"]
         API["api/ - PluginMessageHandler, PluginMessageTargets, MenuVerbs"]
-        TPres["presentation/ - PathAnnotator, BankPickupRequirements"]
+        TPres["presentation/ - PathAnnotator, RoutePlanner"]
         PathOv["overlay/ - path rendering overlays"]
-        HighOv["overlay/ - highlight overlays"]
+        HighOv["overlay/ - highlight overlay"]
     end
 
     Events --> Plugin
@@ -217,7 +216,6 @@ flowchart TD
     Cfg -->|config changed| RCO
     Items -->|items changed| RCO
     Trees -->|tree set changed| RCO
-    POH -->|POH facts changed| RCO
     Sail -->|sailing changed| RCO
     Trees -->|menu scrape| Geo
     RCO -->|sole policy caller - client to worker| Sched
@@ -268,9 +266,9 @@ the shipped graph.
 | Refresh coordination | `scheduler/` | `RefreshCoordinator` |
 | Path scheduler and diagnostics | `scheduler/` | `PathScheduler`, `PathRenderState`, `QueryResponder`, `DebugState` |
 | Plugin-message API and menu verbs | `api/` | `PluginMessageHandler`, `PluginMessageTargets`, `MenuVerbs` |
-| Transport presentation | `presentation/` | `PathAnnotator`, `BankPickupRequirements` |
-| Path and highlight overlays | `overlay/` | `PluginOverlays`, `PathTileOverlay`, `PathMinimapOverlay`, `PathMapOverlay`, `*HighlightOverlay` |
-| TSV data loading | `transport/`, `transport/parser/` | `ResourceLoader`, `Transport`, `TransportType`, `TsvParser` |
+| Transport presentation | `presentation/` | `PathAnnotator`, `RoutePlanner` |
+| Path and highlight overlays | `overlay/` | `PluginOverlays`, `PathTileOverlay`, `PathMinimapOverlay`, `PathMapOverlay`, `HighlightOverlay` |
+| TSV data loading | `transport/`, `transport/parser/` | `ResourceLoader`, `Transport`, `TransportType`, `Tsv` |
 | Pathfinder | `pathfinder/`, `pathfinder/astar/` | `PathfinderConfig`, `AStarPathfinder`, `ActiveSearch`, `BankVisitState` |
 | Sailing search | `pathfinder/sailing/` | `SailingPathfinder` |
 | Leagues | `leagues/` | `LeagueModeState`, `LeagueRegionChecker` |

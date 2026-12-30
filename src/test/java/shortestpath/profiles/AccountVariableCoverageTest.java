@@ -52,6 +52,8 @@ public class AccountVariableCoverageTest {
         VarbitID.DT2_SCAR_MAZE_1, VarbitID.DT2_SCAR_MAZE_2, VarbitID.DT2_SCAR_MAZE_3,
         VarbitID.DT2_SCAR_MAZE_ORDER_GENERATED, VarbitID.DT2_SCAR_MAZE_CHALLENGE_1_DONE,
         VarbitID.DT2_SCAR_MAZE_CHALLENGE_2_DONE, VarbitID.DT2_SCAR_MAZE_CHALLENGE_3_DONE,
+        // Wearing the penguin suit on the Iceberg.
+        VarbitID.PENG_TRANSMOG,
         // Only checked at 0, a door's state partway through While Guthix Sleeps.
         VarbitID.WGS_SKULL_DOOR,
         // Talked to the Wise Old Man partway through Recipe for Disaster (Sir Amik Varze); the

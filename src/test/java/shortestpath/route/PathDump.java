@@ -25,7 +25,7 @@ import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.PathfinderResult;
-import shortestpath.pathfinder.WildernessChecker;
+import shortestpath.pathfinder.WildernessAreas;
 import shortestpath.scenarios.Observation;
 import shortestpath.scenarios.Scenario;
 import shortestpath.scenarios.ScenarioRunner;
@@ -193,17 +193,17 @@ public final class PathDump {
 
     /**
      * The wilderness level a teleport is cast at from {@code packedPoint}, as the highest level the tile may be
-     * in, derived from {@link WildernessChecker} rather than the plugin's capability bands, so the cast check does
+     * in, derived from {@link WildernessAreas} rather than the plugin's capability bands, so the cast check does
      * not share the table the canonicalizer under test consults.
      */
     private static int wildernessLevelOf(int packedPoint) {
-        if (WildernessChecker.isInLevel30Wilderness(packedPoint)) {
+        if (WildernessAreas.isInLevel30Wilderness(packedPoint)) {
             return 31;
         }
-        if (WildernessChecker.isInLevel20Wilderness(packedPoint)) {
+        if (WildernessAreas.isInLevel20Wilderness(packedPoint)) {
             return 30;
         }
-        return WildernessChecker.isInWilderness(packedPoint) ? 20 : 0;
+        return WildernessAreas.isInWilderness(packedPoint) ? 20 : 0;
     }
 
     private static boolean walk(PathStep a, PathStep b) {

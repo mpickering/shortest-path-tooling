@@ -37,7 +37,7 @@ public class PathfinderDashboardAssetWriter {
                     throw new IOException("Missing asset resource: " + asset);
                 }
                 Path destination = outputDirectory.resolve(asset.substring(asset.lastIndexOf('/') + 1));
-                Files.write(destination, Util.readAllBytes(in));
+                Files.write(destination, in.readAllBytes());
             }
         }
         for (String[] entry : OPTIONAL_PLUGIN_ASSETS) {
@@ -48,7 +48,7 @@ public class PathfinderDashboardAssetWriter {
                     System.err.println("[dashboard] Optional asset missing: " + resource);
                     continue;
                 }
-                Files.write(outputDirectory.resolve(filename), Util.readAllBytes(in));
+                Files.write(outputDirectory.resolve(filename), in.readAllBytes());
             }
         }
     }
