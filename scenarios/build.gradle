@@ -29,6 +29,9 @@ dependencies {
 // skipped here, so a checkout with a copy in both places cannot fail with a duplicate class.
 def legacySearchSources = [
     'shortestpath/pathfinder/Pathfinder.java',
+    'shortestpath/pathfinder/PathfinderStats.java',
+    'shortestpath/pathfinder/ConnectedGoalRule.java',
+    'shortestpath/pathfinder/WildernessAreas.java',
     'shortestpath/pathfinder/LegacyNeighborGen.java',
     'shortestpath/pathfinder/OrdinalDirection.java',
     'shortestpath/pathfinder/NodeGraph.java',

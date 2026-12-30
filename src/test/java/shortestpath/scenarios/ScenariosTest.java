@@ -135,9 +135,9 @@ public class ScenariosTest {
                 continue;
             }
             assertFalse(region + " is locked before picking it",
-                locked.getConfig().getLeagueModeState().isUnlocked(region));
+                locked.getConfig().getLeagueModeState().snapshot().isUnlocked(region));
             assertTrue(region + " is unlocked after picking it",
-                picked.getConfig().getLeagueModeState().isUnlocked(region));
+                picked.getConfig().getLeagueModeState().snapshot().isUnlocked(region));
         }
     }
 
@@ -152,8 +152,13 @@ public class ScenariosTest {
         assertEquals(QuestState.FINISHED, compiled.getConfig().getQuestState(Quest.BONE_VOYAGE));
     }
 
+    private static boolean varPlayerFails(CompiledAccount account, Transport transport) {
+        return account.getConfig().varChecks(transport.getVarRequirements(),
+            Map.of(139, account.getClient().getVarpValue(139)), 0, VarType.VARPLAYER);
+    }
+
     /**
-     * {@code varPlayerChecks} returns {@code true} when a requirement fails. Presets bypass
+     * {@code varChecks} returns {@code true} when a requirement fails. Presets bypass
      * varplayer requirements unless a scenario turns {@code bypassVarPlayerChecks} off; then the
      * account's varplayers decide.
      */
@@ -166,15 +171,15 @@ public class ScenariosTest {
             .build();
 
         CompiledAccount bypassed = unitTest().account(a -> a.varplayer(139, 0)).build().compile();
-        assertFalse(bypassed.getConfig().varPlayerChecks(transport, 0));
+        assertFalse(varPlayerFails(bypassed, transport));
 
         CompiledAccount satisfied = unitTest().account(a -> a.varplayer(139, 50))
             .settings(s -> s.setBypassVarPlayerChecks(false)).build().compile();
-        assertFalse(satisfied.getConfig().varPlayerChecks(transport, 0));
+        assertFalse(varPlayerFails(satisfied, transport));
 
         CompiledAccount unstarted = unitTest().account(a -> a.quest(Quest.LEGENDS_QUEST, QuestState.NOT_STARTED))
             .settings(s -> s.setBypassVarPlayerChecks(false)).build().compile();
-        assertTrue(unstarted.getConfig().varPlayerChecks(transport, 0));
+        assertTrue(varPlayerFails(unstarted, transport));
     }
 
     @Test

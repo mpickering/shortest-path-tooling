@@ -19,7 +19,7 @@ import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.sailing.BoatSpeed;
 import shortestpath.sailing.SeaArea;
-import shortestpath.transport.Transport;
+import shortestpath.spirittree.SpiritTreeService;
 
 /**
  * A {@link PathfinderConfig} for an account's {@link ClientState}, on the shared {@link PluginResources}.
@@ -32,10 +32,11 @@ public final class AccountPathfinderConfig extends PathfinderConfig {
     private final boolean bypassVarbitChecks;
     private final boolean bypassVarPlayerChecks;
     private final int boatRecoveryThreshold;
+    private SpiritTreeService spiritTrees;
 
     AccountPathfinderConfig(Client client, PluginSettings settings, ClientState state) {
-        super(client, settings, PluginResources.map(), PluginResources.transports(),
-            PluginResources.destinations(), PluginResources.filteredDestinations(),
+        super(client, settings.view(), PluginResources.map(), PluginResources.transports(),
+            PluginResources.destinations(),
             PluginResources.bankRequirements());
         this.state = state;
         this.bypassVarbitChecks = settings.isBypassVarbitChecks();
@@ -44,43 +45,26 @@ public final class AccountPathfinderConfig extends PathfinderConfig {
     }
 
     @Override
+    public void setSpiritTreeService(SpiritTreeService spiritTrees) {
+        super.setSpiritTreeService(spiritTrees);
+        this.spiritTrees = spiritTrees;
+    }
+
+    /** The planted spirit trees the account's routes may use, or null when none were declared. */
+    public Set<String> plantedSpiritTrees() {
+        return spiritTrees == null ? null : spiritTrees.getAvailableSpiritTrees();
+    }
+
+    @Override
     public QuestState getQuestState(Quest quest) {
         return state.questState(quest);
     }
 
-    // The gate chain reads var requirements through the RequirementHooks
-    // Collection/Map overloads, not the single-transport convenience path, so
-    // every overload must carry the bypass or it silently never applies.
     @Override
-    public boolean varbitChecks(Transport transport, long evaluationTimeMinutes) {
-        return !bypassVarbitChecks && super.varbitChecks(transport, evaluationTimeMinutes);
-    }
-
-    @Override
-    public boolean varbitChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes) {
-        return !bypassVarbitChecks && super.varbitChecks(requirements, evaluationTimeMinutes);
-    }
-
-    @Override
-    public boolean varbitChecks(Collection<VarRequirement> requirements,
-            Map<Integer, Integer> values, long evaluationTimeMinutes) {
-        return !bypassVarbitChecks && super.varbitChecks(requirements, values, evaluationTimeMinutes);
-    }
-
-    @Override
-    public boolean varPlayerChecks(Transport transport, long evaluationTimeMinutes) {
-        return !bypassVarPlayerChecks && super.varPlayerChecks(transport, evaluationTimeMinutes);
-    }
-
-    @Override
-    public boolean varPlayerChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes) {
-        return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, evaluationTimeMinutes);
-    }
-
-    @Override
-    public boolean varPlayerChecks(Collection<VarRequirement> requirements,
-            Map<Integer, Integer> values, long evaluationTimeMinutes) {
-        return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, values, evaluationTimeMinutes);
+    public boolean varChecks(Collection<VarRequirement> requirements, Map<Integer, Integer> values,
+            long evaluationTimeMinutes, VarRequirement.VarType kind) {
+        return !(kind == VarRequirement.VarType.VARBIT ? bypassVarbitChecks : bypassVarPlayerChecks)
+            && super.varChecks(requirements, values, evaluationTimeMinutes, kind);
     }
 
     /**

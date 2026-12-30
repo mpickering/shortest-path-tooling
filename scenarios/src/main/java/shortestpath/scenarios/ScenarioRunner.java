@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.AStarPathfinder;
 import shortestpath.pathfinder.AStarRoutingStaticProvider;
@@ -73,7 +74,7 @@ public final class ScenarioRunner {
 
     private final Backend backend;
     private final AStarSession aStarSession;
-    private final Map<Long, AStarRoutingSession> sessions = new ConcurrentHashMap<>();
+    private final Map<PreparedRoutingAccount, AStarRoutingSession> sessions = new ConcurrentHashMap<>();
     private volatile RoutingStatic routingStatic;
     private long routingStaticBuildNanos;
 
@@ -162,19 +163,19 @@ public final class ScenarioRunner {
 
     /**
      * The session the query runs with, in the state its mode describes, prepared before timing. Sessions
-     * are per account fingerprint; each keeps its graph and a bounded cache of prepared targets.
+     * are per routing account; each keeps its graph and a bounded cache of prepared targets.
      */
     private AStarRoutingSession session(PathfinderConfig config, int target) {
         if (aStarSession == AStarSession.COLD) {
             return null;
         }
-        PreparedRoutingAccount account = config.prepareAStarRoutingAccount(true);
-        AStarRoutingSession session = sessions.computeIfAbsent(account.fingerprint(), ignored -> new AStarRoutingSession());
+        PreparedRoutingAccount account = config.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED);
+        // An account-only session has the graph and no targets, so each query gets its own
+        AStarRoutingSession session = aStarSession == AStarSession.ACCOUNT ? new AStarRoutingSession()
+            : sessions.computeIfAbsent(account, ignored -> new AStarRoutingSession());
         SiteGraph graph = session.graph(routingStatic, account).value();
-        if (aStarSession == AStarSession.ACCOUNT) {
-            session.clearTargets();
-        } else {
-            session.target(graph, config.getMap(), target);
+        if (aStarSession != AStarSession.ACCOUNT) {
+            session.target(graph, config.getMap(), new int[] {target}, new int[] {3}, new int[1]);
         }
         return session;
     }

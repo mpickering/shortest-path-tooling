@@ -66,7 +66,7 @@ public final class BankDestinationLabels {
         Map<Integer, String> map = new HashMap<>();
         try {
             String s = new String(
-                Util.readAllBytes(ShortestPathPlugin.class.getResourceAsStream("/destinations/game_features/bank.tsv")),
+                ShortestPathPlugin.class.getResourceAsStream("/destinations/game_features/bank.tsv").readAllBytes(),
                 StandardCharsets.UTF_8);
             try (Scanner scanner = new Scanner(s)) {
                 String headerLine = scanner.nextLine();

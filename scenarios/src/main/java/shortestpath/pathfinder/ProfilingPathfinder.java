@@ -1,5 +1,6 @@
 package shortestpath.pathfinder;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -58,7 +59,7 @@ public class ProfilingPathfinder {
     private int transportsChecked;
 
     // Shared neighbor list, matching CollisionMap's single-threaded assumption
-    private final PrimitiveIntList neighbors = new PrimitiveIntList(16);
+    private PrimitiveIntList neighbors = new PrimitiveIntList(16);
     private final boolean[] traversable = new boolean[8];
     private static final OrdinalDirection[] ORDINAL_VALUES = OrdinalDirection.values();
 
@@ -74,8 +75,9 @@ public class ProfilingPathfinder {
         this.start = start;
         this.targets = targets;
         TargetGoals resolved = TargetGoals.resolve(targets, config::isTransportDestination,
-            TargetGoals.collisionRule(config, start));
-        this.goals = resolved.goals();
+            ConnectedGoalRule.of(config, start));
+        this.goals = new HashSet<>(targets);
+        targets.forEach(target -> goals.addAll(resolved.fallbacks(target)));
         this.hasViableGoal = resolved.hasViableGoal();
         this.visited = new VisitedTiles(map, config.getBankVisitCost());
         this.targetInWilderness = WildernessChecker.isInWilderness(targets);
@@ -85,11 +87,11 @@ public class ProfilingPathfinder {
     }
 
     private static boolean anyInBlockedRegion(LeagueModeState league, Set<Integer> packed) {
-        if (!league.isSeasonal() || packed == null || packed.isEmpty()) {
+        if (!league.snapshot().isSeasonal() || packed == null || packed.isEmpty()) {
             return false;
         }
         for (Integer point : packed) {
-            if (league.isInBlockedRegion(point)) {
+            if (league.snapshot().isInBlockedRegion(point)) {
                 return true;
             }
         }
@@ -226,7 +228,7 @@ public class ProfilingPathfinder {
         graph.release();
 
         result = new PathfinderResult(start, target, reached, path, closestReached, pathCost,
-            nodesChecked, transportsChecked, elapsedNanos, terminationReason);
+            nodesChecked, transportsChecked, elapsedNanos, terminationReason, null, null);
     }
 
     // ── addNeighbors: matches Pathfinder.addNeighbors exactly ───────────
@@ -253,10 +255,10 @@ public class ProfilingPathfinder {
             final boolean neighborIsTile = graph.isTile(neighbor);
             if (nodeIsTile && neighborIsTile) {
                 final int neighborPacked = graph.packedPosition(neighbor);
-                if (config.avoidWilderness(nodePacked, neighborPacked, targetInWilderness)) {
+                if (LegacyNeighborGen.avoidWilderness(config, nodePacked, neighborPacked, targetInWilderness)) {
                     continue;
                 }
-                if (config.avoidBlockedRegion(nodePacked, neighborPacked, targetInBlockedRegion)) {
+                if (LegacyNeighborGen.avoidBlockedRegion(config, nodePacked, neighborPacked, targetInBlockedRegion)) {
                     continue;
                 }
             }
@@ -299,7 +301,7 @@ public class ProfilingPathfinder {
         final int y = WorldPointUtil.unpackWorldY(packedPosition);
         final int z = WorldPointUtil.unpackWorldPlane(packedPosition);
 
-        neighbors.clear();
+        neighbors = new PrimitiveIntList(16);
 
         // ── Bank check sub-phase ──
         long subStart = System.nanoTime();
@@ -428,7 +430,7 @@ public class ProfilingPathfinder {
     // ── getAbstractNodeNeighbors: matches CollisionMap.getAbstractNodeNeighbors ──
 
     private PrimitiveIntList getAbstractNodeNeighbors(int node) {
-        neighbors.clear();
+        neighbors = new PrimitiveIntList(16);
         int sourceTile = graph.getClosestTilePosition(node);
         BankVisitState bankVisited = graph.bankVisited(node);
         int maxWildernessLevel = graph.abstractKind(node).maxWildernessLevel();
@@ -442,7 +444,7 @@ public class ProfilingPathfinder {
             if (!transport.isUsableAtWildernessLevel(maxWildernessLevel)) {
                 continue;
             }
-            if (config.avoidWilderness(sourceTile, transport.getDestination(), targetInWilderness)) {
+            if (LegacyNeighborGen.avoidWilderness(config, sourceTile, transport.getDestination(), targetInWilderness)) {
                 continue;
             }
             int differentialCost = delayedVisit ? config.getDifferentialCost(transport) : 0;
@@ -496,10 +498,10 @@ public class ProfilingPathfinder {
     private void updateWildernessLevel(int packedPosition) {
         int previousLevel = wildernessLevel;
         if (wildernessLevel > 0) {
-            if (wildernessLevel > 30 && !WildernessChecker.isInLevel30Wilderness(packedPosition)) {
+            if (wildernessLevel > 30 && !WildernessAreas.isInLevel30Wilderness(packedPosition)) {
                 wildernessLevel = 30;
             }
-            if (wildernessLevel > 20 && !WildernessChecker.isInLevel20Wilderness(packedPosition)) {
+            if (wildernessLevel > 20 && !WildernessAreas.isInLevel20Wilderness(packedPosition)) {
                 wildernessLevel = 20;
             }
             if (wildernessLevel > 0 && !WildernessChecker.isInWilderness(packedPosition)) {

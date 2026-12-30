@@ -69,8 +69,8 @@ BITS_PER_PLANE = REGION_SIZE * REGION_SIZE * FLAG_COUNT
 # means a truncated artifact, not a healthy map.
 MIN_REGION_COUNT = 1000
 
-# Canonical transport TSV column names — mirrors
-# TransportRecord.Fields in the plugin's Java parser.  The loader maps
+# Canonical transport TSV column names — mirrors the columns the
+# plugin's Transport reads, also listed in its scripts/check_tsv.py.  The loader maps
 # columns by name, so an unknown header cell is silently dropped
 # data, not an error — which is exactly what this check must catch.
 TRANSPORT_FIELDS = frozenset(
@@ -219,7 +219,7 @@ def check_tsv_structure() -> list[str]:
     """Run the format lint over committed transports/ + destinations/ TSVs.
 
     Asserts per file: header cells drawn from the canonical
-    TransportRecord.Fields set (transports) or the documented
+    TRANSPORT_FIELDS set (transports) or the documented
     destination columns (destinations); every data row reaching its
     file's coordinate columns; every non-empty Origin/Destination
     cell in ``x y z`` form; and permutation rows present on both

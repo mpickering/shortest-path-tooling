@@ -26,7 +26,6 @@ import shortestpath.accounts.Poh;
 import shortestpath.accounts.Spellbook;
 import shortestpath.accounts.Unlock;
 import shortestpath.accounts.canonical.CanonicalAccounts;
-import shortestpath.requirement.ClientPlayerStateSource;
 import shortestpath.requirement.PlayerStateSource;
 
 public class CorpusAccountProfilesTest {
@@ -96,7 +95,7 @@ public class CorpusAccountProfilesTest {
         ClientState state = AccountCompiler.compile(early);
         assertEquals(QuestState.FINISHED, state.questState(Quest.DRAGON_SLAYER_I));
 
-        PlayerStateSource source = new ClientPlayerStateSource(HeadlessClient.of(state));
+        PlayerStateSource source = new PlayerStateSource(HeadlessClient.of(state));
         assertEquals(10, source.varp(VarPlayerID.DRAGONQUEST));
         assertEquals(70, source.realSkillLevel(Skill.AGILITY));
     }

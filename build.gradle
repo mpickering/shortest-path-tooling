@@ -87,6 +87,8 @@ compileTestJava.source fileTree(
     dir: new File(shortestPathProjectDir, 'src/test/java'),
     includes: [
         'shortestpath/TestShortestPathConfig.java',
+        'shortestpath/settings/KeyedValues.java',
+        'shortestpath/settings/TestSettings.java',
         'shortestpath/pathfinder/astar/RoutingStaticBuilder.java',
         'shortestpath/pathfinder/astar/RoutingCuts.java',
         'shortestpath/pathfinder/astar/ComponentLayerWriter.java',
@@ -95,6 +97,7 @@ compileTestJava.source fileTree(
         'shortestpath/pathfinder/sailing/BoatHull.java',
         'shortestpath/pathfinder/sailing/SeaGate.java',
         'shortestpath/pathfinder/sailing/SeaFlood.java',
+        'shortestpath/pathfinder/sailing/TileInts.java',
     ]
 )
 
