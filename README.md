@@ -97,6 +97,7 @@ The default remains the `./shortest-path` Git submodule.
 | `./gradlew benchmark --args="..."` | Run a benchmark manifest's scenarios (used by collisionlab/osrs-benchmarks) |
 | `./gradlew route -ProuteArgs="..."` | Query one canonical route and print its selected path |
 | `./gradlew pathDump -PwalkTier=smoke -PpathDumpOutput=<file>` | Dump the walking paths, click points and kept steps of every canonical scenario in a tier (`smoke`, `standard` or `full`) as JSON lines; pass `-PshortestPathDir` to dump another plugin checkout |
+| `./gradlew alternativesReport -PalternativesTier=<tiers> -PalternativesOut=<file>` | Find the alternative routes of every canonical scenario in the tiers, for `scripts/alternatives_score.py` to score and compare; see [docs/alternative-routes.md](docs/alternative-routes.md) |
 
 The route query uses the same profiles and runner as `benchmark`. PROFILE is any
 profile (`early`/`mid`/`end`/`maxed` or a dashboard preset such as `UNIT_TEST`), and

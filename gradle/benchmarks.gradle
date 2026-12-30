@@ -105,3 +105,28 @@ tasks.register('route', JavaExec) {
         args parsed
     }
 }
+
+// Finds the alternative routes of a suite's tiers, with what each trip's best other way costs, for
+// scripts/alternatives_score.py to score and compare (docs/alternative-routes.md).
+tasks.register('alternativesReport', JavaExec) {
+    group = 'verification'
+    description = 'Finds alternative routes: -PalternativesTier=<tiers> (default standard), -PalternativesOut=<file> ' +
+            '(default build/alternatives.jsonl), -PalternativesThreads=<n> (default 8; 1 for timings).'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'shortestpath.route.AlternativesReport'
+    jvmArgs = ['-Xms1g', '-Xmx8g']
+    systemProperty 'corpus.dir', corpusDir.absolutePath
+    outputs.upToDateWhen { false }
+    doFirst {
+        File plugin = gradle.ext.shortestPathProjectDir
+        systemProperty 'alternatives.toolingCommit', commitOf(rootProject.projectDir)
+        systemProperty 'alternatives.toolingDirty', dirtyOf(rootProject.projectDir).toString()
+        systemProperty 'alternatives.pluginCommit', commitOf(plugin)
+        systemProperty 'alternatives.pluginDirty', dirtyOf(plugin).toString()
+        args = [providers.gradleProperty('alternativesSuite').getOrElse('canonical'),
+                providers.gradleProperty('alternativesTier').getOrElse('standard'),
+                rootProject.file(providers.gradleProperty('alternativesOut').getOrElse('build/alternatives.jsonl')).absolutePath,
+                providers.gradleProperty('alternativesThreads').getOrElse('8')]
+    }
+}
