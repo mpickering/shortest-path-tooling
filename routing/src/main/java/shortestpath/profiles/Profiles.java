@@ -32,15 +32,13 @@ public final class Profiles {
     public static final Profile END = canonical("end");
     public static final Profile MAXED = canonical("maxed");
 
-    /** Every teleport item, no bank path. */
+    /** Every teleport item, owned or not; no banked ones. */
     public static final Profile ALL = preset("ALL", lumbridgeElite(), settings -> {
         settings.setUseTeleportationItems(TeleportationItem.ALL);
-        settings.setIncludeBankPath(false);
     });
-    /** No teleport items, no bank path. */
+    /** No teleport items, no banked ones. */
     public static final Profile NONE = preset("NONE", lumbridgeElite(), settings -> {
         settings.setUseTeleportationItems(TeleportationItem.NONE);
-        settings.setIncludeBankPath(false);
     });
     /**
      * A Demonic Pacts League world: seasonal transports and carried teleport items, wilderness
@@ -49,7 +47,6 @@ public final class Profiles {
     public static final Profile SEASONAL = preset("SEASONAL",
             lumbridgeElite().andThen(account -> account.world(WorldType.SEASONAL)), settings -> {
         settings.setUseTeleportationItems(TeleportationItem.INVENTORY);
-        settings.setIncludeBankPath(false);
         settings.setUseSeasonalTransports(true);
         settings.setAvoidWilderness(true);
     });
@@ -75,7 +72,6 @@ public final class Profiles {
         settings.setUseTeleportationMinigames(false);
         settings.setUseWildernessObelisks(false);
         settings.setUseTeleportationItems(TeleportationItem.NONE);
-        settings.setIncludeBankPath(false);
         settings.setCalculationCutoff(30);
     });
 
@@ -143,7 +139,6 @@ public final class Profiles {
         settings.setUseTeleportationMinigames(allowTransports);
         settings.setUseWildernessObelisks(allowTransports);
         settings.setUseSeasonalTransports(false);
-        settings.setIncludeBankPath(true);
         settings.setBypassVarbitChecks(false);
         settings.setBypassVarPlayerChecks(false);
         settings.setCurrencyThreshold(Integer.MAX_VALUE);

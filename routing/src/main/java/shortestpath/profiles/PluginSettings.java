@@ -1,11 +1,14 @@
 package shortestpath.profiles;
 
+import java.util.Map;
 import java.util.EnumSet;
 import java.util.Set;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.ShortestPathConfig;
 import shortestpath.settings.PreferredBank;
 import shortestpath.settings.RespawnPoint;
+import shortestpath.settings.TeleportItemCheck;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.Settings;
 import shortestpath.accounts.Poh;
@@ -21,9 +24,9 @@ import shortestpath.poh.PohMountedItem;
  * Every functionally relevant setting has a field and a setter ({@code ConfigParityTest} keeps
  * them in step with the plugin's visible and hidden config keys).
  * <p>
- * The item mode {@code useTeleportationItems} reads as {@code NONE} once both
+ * Both teleport item filters read as {@code NONE} once both
  * {@code teleportationItemsEnabled} and {@code useTeleportationTablets} are off, and either switch
- * alone limits the mode to its own family of teleports (the plugin's
+ * alone limits them to its own family of teleports (the plugin's
  * {@code PathfinderConfig.refreshTransportTypes}).
  * <p>
  * Display and UI methods (drawMap, drawMinimap, colours, hotkeys …) are not overridden and
@@ -35,7 +38,7 @@ import shortestpath.poh.PohMountedItem;
  * intentional exceptions:
  * <ul>
  *   <li>{@code calculationCutoff} = 500 (interface default is 5 — far too small for long routes)</li>
- *   <li>{@code useTeleportationItems} = {@code NONE} (profiles always set this explicitly)</li>
+ *   <li>{@code inventoryTeleportItems} = {@code NONE} (profiles always set this explicitly)</li>
  *   <li>{@code currencyThreshold} = 10 000 000 (generous; ensures currency-gated routes are never
  *       blocked by a threshold)</li>
  * </ul>
@@ -60,7 +63,9 @@ public class PluginSettings implements ShortestPathConfig {
     private boolean useMinecarts = true;
     private boolean useQuetzals = true;
     private boolean useSpiritTrees = true;
-    private TeleportationItem useTeleportationItems = TeleportationItem.NONE;
+    private TeleportItemFilter inventoryTeleportItems = TeleportItemFilter.NONE;
+    private TeleportItemFilter bankTeleportItems = TeleportItemFilter.NONE;
+    private TeleportItemCheck teleportItemCheck = TeleportItemCheck.CARRIED;
     private boolean teleportationItemsEnabled = true;
     private boolean useTeleportationTablets = true;
     private boolean useTeleportationLevers = true;
@@ -74,7 +79,6 @@ public class PluginSettings implements ShortestPathConfig {
     // -------------------------------------------------------------------------
     // Pathfinder behaviour
     // -------------------------------------------------------------------------
-    private boolean includeBankPath = false;
     private PreferredBank preferredBank = PreferredBank.NONE;
     private int costOtherBanks = 5;
     private int boatRecoveryThreshold = 0;
@@ -168,7 +172,9 @@ public class PluginSettings implements ShortestPathConfig {
             case "useMinecarts": return useMinecarts;
             case "useQuetzals": return useQuetzals;
             case "useSpiritTrees": return useSpiritTrees;
-            case "useTeleportationItems": return useTeleportationItems;
+            case "inventoryTeleportItems": return inventoryTeleportItems;
+            case "bankTeleportItems": return bankTeleportItems;
+            case "teleportItemCheck": return teleportItemCheck;
             case "teleportationItemsEnabled": return teleportationItemsEnabled;
             case "useTeleportationTablets": return useTeleportationTablets;
             case "useTeleportationLevers": return useTeleportationLevers;
@@ -178,7 +184,6 @@ public class PluginSettings implements ShortestPathConfig {
             case "useTeleportationMinigames": return useTeleportationMinigames;
             case "useWildernessObelisks": return useWildernessObelisks;
             case "useSeasonalTransports": return useSeasonalTransports;
-            case "includeBankPath": return includeBankPath;
             case "preferredBank": return preferredBank;
             case "costOtherBanks": return costOtherBanks;
             case "boatRecoveryThreshold": return boatRecoveryThreshold;
@@ -254,7 +259,11 @@ public class PluginSettings implements ShortestPathConfig {
     public boolean useMinecarts() { return useMinecarts; }
     public boolean useQuetzals() { return useQuetzals; }
     public boolean useSpiritTrees() { return useSpiritTrees; }
-    public TeleportationItem useTeleportationItems() { return useTeleportationItems; }
+    public TeleportItemFilter inventoryTeleportItems() { return inventoryTeleportItems; }
+    @Override
+    public TeleportItemFilter bankTeleportItems() { return bankTeleportItems; }
+    @Override
+    public TeleportItemCheck teleportItemCheck() { return teleportItemCheck; }
     public boolean teleportationItemsEnabled() { return teleportationItemsEnabled; }
     public boolean useTeleportationTablets() { return useTeleportationTablets; }
     public boolean useTeleportationLevers() { return useTeleportationLevers; }
@@ -265,7 +274,6 @@ public class PluginSettings implements ShortestPathConfig {
     public boolean useWildernessObelisks() { return useWildernessObelisks; }
     public boolean useSeasonalTransports() { return useSeasonalTransports; }
 
-    public boolean includeBankPath() { return includeBankPath; }
     public PreferredBank preferredBank() { return preferredBank; }
     public int costOtherBanks() { return costOtherBanks; }
     public int boatRecoveryThreshold() { return boatRecoveryThreshold; }
@@ -353,7 +361,17 @@ public class PluginSettings implements ShortestPathConfig {
     public void setUseMinecarts(boolean v) { useMinecarts = v; }
     public void setUseQuetzals(boolean v) { useQuetzals = v; }
     public void setUseSpiritTrees(boolean v) { useSpiritTrees = v; }
-    public void setUseTeleportationItems(TeleportationItem v) { useTeleportationItems = v; }
+    public void setInventoryTeleportItems(TeleportItemFilter v) { inventoryTeleportItems = v; }
+    public void setBankTeleportItems(TeleportItemFilter v) { bankTeleportItems = v; }
+    public void setTeleportItemCheck(TeleportItemCheck v) { teleportItemCheck = v; }
+
+    /** Sets the three teleport item settings to what one of the plugin's old combined modes meant. */
+    public void setUseTeleportationItems(TeleportationItem mode) {
+        Map<String, Object> values = mode.settings();
+        setInventoryTeleportItems((TeleportItemFilter) values.get("inventoryTeleportItems"));
+        setBankTeleportItems((TeleportItemFilter) values.get("bankTeleportItems"));
+        setTeleportItemCheck((TeleportItemCheck) values.get("teleportItemCheck"));
+    }
     public void setTeleportationItemsEnabled(boolean v) { teleportationItemsEnabled = v; }
     public void setUseTeleportationTablets(boolean v) { useTeleportationTablets = v; }
     public void setUseTeleportationLevers(boolean v) { useTeleportationLevers = v; }
@@ -364,7 +382,6 @@ public class PluginSettings implements ShortestPathConfig {
     public void setUseWildernessObelisks(boolean v) { useWildernessObelisks = v; }
     public void setUseSeasonalTransports(boolean v) { useSeasonalTransports = v; }
 
-    public void setIncludeBankPath(boolean v) { includeBankPath = v; }
     public void setPreferredBank(PreferredBank v) { preferredBank = v; }
     public void setCostOtherBanks(int v) { costOtherBanks = v; }
     public void setBoatRecoveryThreshold(int v) { boatRecoveryThreshold = v; }

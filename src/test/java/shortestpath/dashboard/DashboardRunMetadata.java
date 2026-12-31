@@ -26,8 +26,9 @@ public final class DashboardRunMetadata {
             PluginSettings config,
             int lumbridgeDiaryEliteStub) {
         run.routeModeId = presetId;
-        run.teleportationItems = config.useTeleportationItems().name();
-        run.includeBankPath = config.includeBankPath();
+        run.teleportationItems = "inventory " + config.inventoryTeleportItems().name()
+            + ", bank " + config.bankTeleportItems().name()
+            + ", " + config.teleportItemCheck();
         run.lumbridgeDiaryEliteStub = lumbridgeDiaryEliteStub;
         run.useTeleportationMinigames = config.useTeleportationMinigames();
     }

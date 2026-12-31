@@ -76,7 +76,6 @@ public final class Overrides {
     public static Consumer<PluginSettings> bankTeleports() {
         return settings -> {
             settings.setUseTeleportationItems(TeleportationItem.INVENTORY_AND_BANK);
-            settings.setIncludeBankPath(true);
         };
     }
 }

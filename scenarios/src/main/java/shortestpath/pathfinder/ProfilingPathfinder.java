@@ -323,9 +323,6 @@ public class ProfilingPathfinder {
 
         Transport[] transports = config.getTransportsPacked(pathBankVisited)
             .getOrDefault(packedPosition, TransportAvailability.EMPTY_TRANSPORTS);
-        int inheritedDifferential = (graph.isTransport(node) && graph.isDelayedVisit(node))
-            ? graph.differentialCost(node)
-            : 0;
         for (Transport transport : transports) {
             profile.transportEvaluations++;
             boolean delayedVisit = transport.getType().sharesDestinationsWith() != null;
@@ -333,13 +330,12 @@ public class ProfilingPathfinder {
                 profile.visitedSkipped++;
                 continue;
             }
-            int chainPenalty = (delayedVisit && inheritedDifferential > 0) ? inheritedDifferential : 0;
             neighbors.add(graph.createTransport(
                 transport.getDestination(), node,
-                transport.getDuration(), config.getAdditionalTransportCost(transport) + chainPenalty,
+                transport.getDuration(), config.getAdditionalTransportCost(transport),
                 pathBankVisited,
                 delayedVisit,
-                delayedVisit ? config.getDifferentialCost(transport) : 0,
+                0,
                 transport));
         }
 
@@ -447,13 +443,12 @@ public class ProfilingPathfinder {
             if (LegacyNeighborGen.avoidWilderness(config, sourceTile, transport.getDestination(), targetInWilderness)) {
                 continue;
             }
-            int differentialCost = delayedVisit ? config.getDifferentialCost(transport) : 0;
             neighbors.add(graph.createTransport(
                 transport.getDestination(), node,
                 transport.getDuration(), config.getAdditionalTransportCost(transport),
                 bankVisited,
                 delayedVisit,
-                differentialCost,
+                0,
                 transport));
         }
         return neighbors;

@@ -794,13 +794,7 @@ final class RoutingIssueScenarios {
             .profile(SEASONAL)
             .account(a -> a.inventory(ItemID.LEAGUE_BANK_HEIST_TELEPORT, 1));
 
-        suite.scenario("Bank tele item (#527) banked camulet detours without bank path", "routing-issue-527")
-            .from(3160, 3486, 0).to(3105, 9315, 0)
-            .profile(UNIT_TEST)
-            .account(a -> a.bank(ItemID.CAMULET, 1))
-            .settings(s -> s.setUseTeleportationItems(TeleportationItem.INVENTORY_AND_BANK));
-
-        suite.scenario("Bank tele item (#527) bank path fetches camulet", "routing-control")
+        suite.scenario("Bank tele item (#527) bank path fetches camulet", "routing-issue-527")
             .from(3160, 3486, 0).to(3105, 9315, 0)
             .profile(UNIT_TEST)
             .account(a -> a.bank(ItemID.CAMULET, 1))

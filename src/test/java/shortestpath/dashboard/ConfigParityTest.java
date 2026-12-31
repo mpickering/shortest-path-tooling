@@ -119,8 +119,8 @@ public class ConfigParityTest {
             "500 vs 5 — dashboard runs need a larger cutoff (documented twin class-doc exception)");
         ALLOWLIST.put("currencyThreshold",
             "10_000_000 vs 100_000 — generous so currency gates never block committed scenarios (documented twin class-doc exception)");
-        ALLOWLIST.put("useTeleportationItems",
-            "NONE vs INVENTORY_NON_CONSUMABLE — presets always stub it per-row (documented twin class-doc exception)");
+        ALLOWLIST.put("inventoryTeleportItems",
+            "NONE vs PERMANENT — presets always stub it per-row (documented twin class-doc exception)");
     }
 
     /**

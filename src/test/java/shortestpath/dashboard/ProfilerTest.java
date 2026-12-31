@@ -151,7 +151,7 @@ public class ProfilerTest {
     @Test
     public void profilingDoesNotAffectResultsBankPath() {
         Setup bank = Profiles.ALL.setup(new ProfileContext(WorldPointUtil.UNDEFINED, true));
-        bank.settings.setIncludeBankPath(true);
+        bank.settings.setBankTeleportItems(shortestpath.settings.TeleportItemFilter.ALL);
         PathfinderConfig bankPfConfig = bank.compile().getConfig();
 
         int[][] routes = {

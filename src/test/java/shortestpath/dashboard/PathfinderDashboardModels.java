@@ -78,10 +78,8 @@ public final class PathfinderDashboardModels {
 
         /** Reachability: the scenario's profile name (e.g. {@code ALL}, {@code UNIT_TEST}). */
         public String routeModeId;
-        /** Teleportation item policy name (matches {@code TeleportationItem} enum). */
+        /** The teleport item settings of the run, e.g. {@code inventory ALL, bank NONE}. */
         public String teleportationItems;
-        /** Whether the pathfinder was configured to allow routing via a bank first. */
-        public Boolean includeBankPath;
         /** Stub value for elite Lumbridge diary varbit in tests (affects fairy-ring staff rules). */
         public Integer lumbridgeDiaryEliteStub;
         /** Whether minigame teleports were enabled in this run (false for BANK mode). */

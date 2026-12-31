@@ -774,9 +774,6 @@ function buildDetails(run) {
     if (run.teleportationItems) {
       lines.push(`  teleportationItems: ${run.teleportationItems}`);
     }
-    if (run.includeBankPath != null) {
-      lines.push(`  includeBankPath: ${run.includeBankPath}`);
-    }
     if (run.lumbridgeDiaryEliteStub != null) {
       lines.push(`  lumbridgeDiaryElite (stub): ${run.lumbridgeDiaryEliteStub}`);
     }
@@ -994,9 +991,6 @@ function buildOverviewPane(run) {
   }
   if (run.teleportationItems) {
     appendKV(kv, "Teleports", run.teleportationItems);
-  }
-  if (run.includeBankPath != null) {
-    appendKV(kv, "Bank route", run.includeBankPath ? "on" : "off");
   }
   if (run.useTeleportationMinigames != null) {
     appendKV(kv, "Minigame teleports", run.useTeleportationMinigames ? "on" : "off");
