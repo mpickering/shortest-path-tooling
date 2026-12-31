@@ -672,15 +672,20 @@ public class CollisionMapDumper
 								{
 									tile = exclusion;
 								}
+								// The ditch runs along its object's width, so it is jumped along the length
+								boolean ditch = isWildernessDitch(loc.getId());
+								boolean northSouth = orientation == ORIENTATION_WEST || orientation == ORIENTATION_EAST;
+								boolean openNorth = ditch ? northSouth : tile;
+								boolean openEast = ditch ? !northSouth : tile;
 
 								for (int sx = 0; sx < sizeX; sx++)
 								{
 									for (int sy = 0; sy < sizeY; sy++)
 									{
-										flagMap.set(X + sx, Y + sy, Z, FlagMap.FLAG_NORTH, tile);
-										flagMap.set(X + sx, Y + sy, Z, FlagMap.FLAG_EAST, tile);
-										flagMap.set(X + sx, Y + sy - 1, Z, FlagMap.FLAG_NORTH, tile);
-										flagMap.set(X + sx - 1, Y + sy, Z, FlagMap.FLAG_EAST, tile);
+										flagMap.set(X + sx, Y + sy, Z, FlagMap.FLAG_NORTH, openNorth);
+										flagMap.set(X + sx, Y + sy, Z, FlagMap.FLAG_EAST, openEast);
+										flagMap.set(X + sx, Y + sy - 1, Z, FlagMap.FLAG_NORTH, openNorth);
+										flagMap.set(X + sx - 1, Y + sy, Z, FlagMap.FLAG_EAST, openEast);
 									}
 								}
 							}
@@ -724,6 +729,17 @@ public class CollisionMapDumper
 				}
 			}
 		}
+	}
+
+	/**
+	 * The Wilderness Ditch can be jumped anywhere along it, so the plugin walks
+	 * across it. Only the edges in the direction of the jump are open: the edges
+	 * between neighbouring ditch tiles stay shut, so routes can't walk along the
+	 * ditch or cut across it diagonally.
+	 */
+	private static boolean isWildernessDitch(int id)
+	{
+		return id == 23271 || id == 50652; // 50652 is the stretch at the eastern end
 	}
 
 	/**
