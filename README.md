@@ -196,6 +196,8 @@ CMake (`-DNOMPI=On`) and pass the binary path. The plugin's weekly
 map and commits all three files together, and the plugin's
 `RoutingComponentsFreshnessTest` fails when the layer is stale. Stale cuts only
 slow preparation down; they never make exact routes wrong.
+[docs/routing-cuts.md](docs/routing-cuts.md) explains how the KaHIP parameters were
+chosen.
 
 ## Maintenance
 
