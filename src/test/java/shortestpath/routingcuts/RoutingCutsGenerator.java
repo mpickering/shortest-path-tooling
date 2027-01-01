@@ -37,7 +37,7 @@ import shortestpath.transport.ResourceLoader;
 public final class RoutingCutsGenerator
 {
 	static final RoutingCuts.Parameters DEFAULT_PARAMETERS =
-		new RoutingCuts.Parameters(20000, 500, 32, 40, 42, "strong");
+		new RoutingCuts.Parameters(20000, 500, 32, 80, 42, "strong");
 
 	private final CutGraph graph;
 	private final RoutingCuts.Parameters parameters;
