@@ -1031,6 +1031,13 @@ public class CollisionMapDumper
 		SHAMAN_CAVES_STRENGTH_GATE_2923(2923, 2809, 9314, 0),
 		SHAMAN_CAVES_STRENGTH_GATE_2922(2922, 2810, 9314, 0),
 
+		// Ghorrock Prison's coloured gates need their quest keys until the gear is recovered in
+		// Desert Treasure II. The plugin crosses them with transports.
+		GHORROCK_SAPPHIRE_GATE_49122(49122),
+		GHORROCK_EMERALD_GATE_49124(49124),
+		GHORROCK_RUBY_GATE_49126(49126),
+		GHORROCK_DIAMOND_GATE_49128(49128),
+
 		CELL_DOOR_9562(9562),
 
 		// The guild's bank room door (10045 at 3144 3452) is an ordinary door: anyone inside the
