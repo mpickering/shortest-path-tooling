@@ -546,7 +546,7 @@ public class CollisionMapDumper
 					{
 						Position pos = loc.getPosition();
 						boolean tile = FlagMap.TILE_BLOCKED;
-						Boolean exclusion = Exclusion.matches(loc.getId(), pos.getX(), pos.getY(), pos.getZ());
+						Passage exclusion = Exclusion.matches(loc.getId(), pos.getX(), pos.getY(), pos.getZ());
 
 						int X = loc.getPosition().getX();
 						int Y = loc.getPosition().getY();
@@ -570,7 +570,7 @@ public class CollisionMapDumper
 							tile = door ? FlagMap.TILE_DEFAULT : FlagMap.TILE_BLOCKED;
 							if (exclusion != null)
 							{
-								tile = exclusion;
+								tile = exclusion.isOpen();
 							}
 							else if (doorway)
 							{
@@ -633,7 +633,7 @@ public class CollisionMapDumper
 							tile = door ? FlagMap.TILE_DEFAULT : FlagMap.TILE_BLOCKED;
 							if (exclusion != null)
 							{
-								tile = exclusion;
+								tile = exclusion.isOpen();
 							}
 
 							if (orientation != ORIENTATION_WEST && orientation != ORIENTATION_EAST) // diagonal wall pointing north-east
@@ -659,7 +659,7 @@ public class CollisionMapDumper
 							{
 								// A non-blocking decal contributes no collision of its
 								// own, so it must write nothing at all. Unlike an ordinary
-								// TILE_DEFAULT exclusion — which actively reopens the
+								// OPEN exclusion — which actively reopens the
 								// object's edges and is needed for markers painted onto
 								// blocking walls (hunter trails) — skipping the write also
 								// keeps the blocks that neighbouring objects and floor
@@ -668,15 +668,13 @@ public class CollisionMapDumper
 								{
 									continue;
 								}
+								boolean openNorth = tile;
+								boolean openEast = tile;
 								if (exclusion != null)
 								{
-									tile = exclusion;
+									openNorth = exclusion.opensNorth(orientation);
+									openEast = exclusion.opensEast(orientation);
 								}
-								// The ditch runs along its object's width, so it is jumped along the length
-								boolean ditch = isWildernessDitch(loc.getId());
-								boolean northSouth = orientation == ORIENTATION_WEST || orientation == ORIENTATION_EAST;
-								boolean openNorth = ditch ? northSouth : tile;
-								boolean openEast = ditch ? !northSouth : tile;
 
 								for (int sx = 0; sx < sizeX; sx++)
 								{
@@ -729,17 +727,6 @@ public class CollisionMapDumper
 				}
 			}
 		}
-	}
-
-	/**
-	 * The Wilderness Ditch can be jumped anywhere along it, so the plugin walks
-	 * across it. Only the edges in the direction of the jump are open: the edges
-	 * between neighbouring ditch tiles stay shut, so routes can't walk along the
-	 * ditch or cut across it diagonally.
-	 */
-	private static boolean isWildernessDitch(int id)
-	{
-		return id == 23271 || id == 50652; // 50652 is the stretch at the eastern end
 	}
 
 	/**
@@ -830,7 +817,7 @@ public class CollisionMapDumper
 	/**
 	 * Ground decorations that are painted on top of the floor and carry no
 	 * collision of their own, even though the cache definition flags them
-	 * {@code wallOrDoor=1}. Unlike an ordinary {@code TILE_DEFAULT} exclusion
+	 * {@code wallOrDoor=1}. Unlike an ordinary {@code OPEN} exclusion
 	 * these objects must be skipped rather than written open: a skip leaves
 	 * every flag untouched, so edges the decal shares with real blockers
 	 * (walls, altars, floor settings) stay blocked.
@@ -947,6 +934,42 @@ public class CollisionMapDumper
 		}
 	}
 
+	/**
+	 * How an object listed in {@link Exclusion} can be passed
+	 */
+	private enum Passage
+	{
+		BLOCKED,
+		OPEN,
+
+		/**
+		 * Open from front to back but not from side to side, for an obstacle
+		 * that can be crossed anywhere along it. The edges between neighbouring
+		 * pieces stay shut, so routes can't walk along it or cut across it
+		 * diagonally. Walls are a single edge, so they can't use this.
+		 */
+		ACROSS;
+
+		boolean isOpen()
+		{
+			if (this == ACROSS)
+			{
+				throw new IllegalStateException("ACROSS is only for objects that fill their tiles, not walls");
+			}
+			return this == OPEN;
+		}
+
+		boolean opensNorth(int orientation)
+		{
+			return this == ACROSS ? orientation == ORIENTATION_WEST || orientation == ORIENTATION_EAST : isOpen();
+		}
+
+		boolean opensEast(int orientation)
+		{
+			return this == ACROSS ? orientation == ORIENTATION_NORTH || orientation == ORIENTATION_SOUTH : isOpen();
+		}
+	}
+
 	private enum Exclusion
 	{
 		AMETHYST_CRYSTALS_EMPTY_WALL_11393(11393),
@@ -987,7 +1010,7 @@ public class CollisionMapDumper
 
 		// The non-blocking diagonal tent opening (interactType=0) is otherwise
 		// treated as a solid wall, sealing off the Burthorpe clue boxes.
-		BURTHORPE_TENT_OPENING_3673(3673, FlagMap.TILE_DEFAULT, 2887, 3539, 0),
+		BURTHORPE_TENT_OPENING_3673(3673, Passage.OPEN, 2887, 3539, 0),
 
 		// These Lassar Undercity doors cannot be crossed by ordinary walking.
 		LASSAR_UNDERCITY_DOOR_48266(48266, 2669, 6433, 0),
@@ -1213,6 +1236,10 @@ public class CollisionMapDumper
 
 		WILDERNESS_RESOURCE_AREA_GATE_26760(26760),
 
+		// The ditch can be jumped anywhere along it. 50652 is the stretch at the eastern end.
+		WILDERNESS_DITCH_23271(23271, Passage.ACROSS),
+		WILDERNESS_DITCH_50652(50652, Passage.ACROSS),
+
 		YANILLE_DUNGEON_DOOR_11728(11728),
 		YANILLE_GRAPPLE_WALL_17047(17047),
 		YANILLE_GRAPPLE_WALL_17048(17058),
@@ -1234,9 +1261,9 @@ public class CollisionMapDumper
 		private final int id;
 
 		/**
-		 * Whether the exclusion tile should be blocked or empty
+		 * How the excluded object can be passed
 		 */
-		private final boolean tile;
+		private final Passage passage;
 
 		/**
 		 * Optional placement coordinates. When x >= 0 the exclusion only applies
@@ -1271,29 +1298,29 @@ public class CollisionMapDumper
 
 		Exclusion(int id)
 		{
-			this(id, FlagMap.TILE_BLOCKED);
+			this(id, Passage.BLOCKED);
 		}
 
-		Exclusion(int id, boolean tile)
+		Exclusion(int id, Passage passage)
 		{
-			this(id, tile, -1, -1, -1);
+			this(id, passage, -1, -1, -1);
 		}
 
 		Exclusion(int id, int x, int y, int z)
 		{
-			this(id, FlagMap.TILE_BLOCKED, x, y, z);
+			this(id, Passage.BLOCKED, x, y, z);
 		}
 
-		Exclusion(int id, boolean tile, int x, int y, int z)
+		Exclusion(int id, Passage passage, int x, int y, int z)
 		{
 			this.id = id;
-			this.tile = tile;
+			this.passage = passage;
 			this.x = x;
 			this.y = y;
 			this.z = z;
 		}
 
-		public static Boolean matches(int id, int x, int y, int z)
+		public static Passage matches(int id, int x, int y, int z)
 		{
 			// Hunter footprint trail objects (Fossil Island, Death Plateau, etc.).
 			// These are decorative trail tiles that the dumper otherwise treats as
@@ -1301,7 +1328,7 @@ public class CollisionMapDumper
 			// of HUNTING_TRAIL9_* through HUNTING_TRAIL12_* in the gameval cache.
 			if (id >= 31303 && id <= 31419)
 			{
-				return FlagMap.TILE_DEFAULT;
+				return Passage.OPEN;
 			}
 			// Dwarf Cannon damaged railings (issue #203). The 17 variants 15589-15603
 			// are wallOrDoor=1 so the dumper otherwise treats them as a passable door.
@@ -1309,7 +1336,7 @@ public class CollisionMapDumper
 			// inspect action, not by ordinary movement. 15604 and 15605 are legitimate gates.
 			if (id >= 15589 && id <= 15603)
 			{
-				return FlagMap.TILE_BLOCKED;
+				return Passage.BLOCKED;
 			}
 			for (Exclusion exclusion : BY_ID.getOrDefault(id, Collections.emptyList()))
 			{
@@ -1319,7 +1346,7 @@ public class CollisionMapDumper
 					continue;
 				}
 				MATCHED.add(exclusion);
-				return exclusion.tile;
+				return exclusion.passage;
 			}
 			return null;
 		}
