@@ -36,6 +36,11 @@ import shortestpath.transport.ResourceLoader;
  */
 public final class RoutingCutsGenerator
 {
+	/**
+	 * Chosen for the lowest average search time: narrow cuts that make components smaller while adding few sites. The
+	 * high imbalance lets KaHIP take a narrow cut even when it splits off a small side. {@code docs/routing-cuts.md} has
+	 * the reason for each value and the measurements.
+	 */
 	static final RoutingCuts.Parameters DEFAULT_PARAMETERS =
 		new RoutingCuts.Parameters(20000, 500, 32, 80, 42, "strong");
 
